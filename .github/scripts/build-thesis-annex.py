@@ -14,7 +14,7 @@ import shutil
 import sys
 
 import pymupdf
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 # robots.txt keeps every crawler out of this folder, so all the files must stay inside it.
@@ -38,6 +38,9 @@ LABELS = (
 ABSENT = {"no", "no hay", "ninguna", "n/d", "indeterminado", "indeterminada"}
 # Reading size, and a larger one loaded only when the reader zooms in.
 TIERS = {"": (150, 72), "zoom": (250, 60)}
+# Where the form shows the facade photo, in points and without its border, and its size in the index.
+PHOTO_FRAME = (375.5, 59, 548.5, 281)
+FACADE_SIZE = (300, 375)
 
 
 def field(text, name, following):
@@ -82,14 +85,25 @@ def facts_of(left, right):
     return list(dict.fromkeys(facts))
 
 
+def picture(page, dpi, clip=None):
+    pixmap = page.get_pixmap(dpi=dpi, clip=clip)
+    return Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+
+
+def facade(page):
+    # The left image of a sheet is the location plan and the right one the photo.
+    _, photo = sorted((pymupdf.Rect(image["bbox"]) for image in page.get_image_info()), key=lambda box: box.x0)
+    return ImageOps.fit(picture(page, 300, photo & pymupdf.Rect(PHOTO_FRAME)), FACADE_SIZE)
+
+
 def render(job):
-    source, numbers = job
+    source, numbers, sheets = job
     document = pymupdf.open(source)
     for number in numbers:
         for folder, (dpi, quality) in TIERS.items():
-            pixmap = document[number - 1].get_pixmap(dpi=dpi)
-            image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
-            image.save(ASSETS / folder / f"{number:03}.webp", quality=quality, method=5)
+            picture(document[number - 1], dpi).save(ASSETS / folder / f"{number:03}.webp", quality=quality, method=5)
+        if number in sheets:
+            facade(document[number - 1]).save(ASSETS / "fachadas" / f"{sheets[number]}.webp", quality=70, method=5)
 
 
 def main():
@@ -137,13 +151,14 @@ def main():
     assert all(p["number"] % 2 == 0 for p in pages if p["id"].startswith("ficha-")), "A sheet no longer starts on a left page"
 
     shutil.rmtree(ASSETS, ignore_errors=True)
-    for folder in TIERS:
+    for folder in (*TIERS, "fachadas"):
         (ASSETS / folder).mkdir(parents=True, exist_ok=True)
     (ASSETS / "search.json").write_text(json.dumps(search, ensure_ascii=False, separators=(",", ":")))
     numbers = range(1, len(pages) + 1)
+    sheets = {page["number"]: page["id"].removeprefix("ficha-") for page in pages if page["id"].startswith("ficha-")}
     workers = 8
     with ProcessPoolExecutor(workers) as pool:
-        list(pool.map(render, [(source, numbers[i::workers]) for i in range(workers)]))
+        list(pool.map(render, [(source, numbers[i::workers], sheets) for i in range(workers)]))
     shutil.copyfile(source, ASSETS / "anexos-tesis.pdf")
 
     with Image.open(ASSETS / "001.webp") as image:
@@ -159,9 +174,9 @@ def main():
         "towns": [{"name": name, "sheets": items} for name, items in towns.items()],
         "reports": reports,
     }, ensure_ascii=False, indent=1) + "\n")
-    for folder in TIERS:
+    for folder in (*TIERS, "fachadas"):
         size = sum(f.stat().st_size for f in (ASSETS / folder).glob("*.webp")) / 1e6
-        print(f"{folder or 'page'}: {size:.0f} MB")
+        print(f"{folder or 'page'}: {size:.1f} MB")
     print(f"{len(pages)} pages, {len(codes)} sheets, {len(reports)} reports")
 
 

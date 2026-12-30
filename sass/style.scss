@@ -3345,6 +3345,7 @@ dialog.lightbox {
         border-top: 1px solid var(--color-border);
     }
 
+
     small {
         display: block;
         font-size: 0.8125rem;
@@ -3378,6 +3379,59 @@ dialog.lightbox {
         display: block;
         font-family: $font-serif;
         color: var(--color-text-light);
+    }
+
+    img {
+        flex: none;
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+        background: var(--color-border);
+    }
+}
+
+.annex-results {
+    a {
+        align-items: flex-start;
+    }
+
+    b {
+        line-height: 1.55;
+    }
+
+    img {
+        width: 3.5rem;
+    }
+}
+
+// The index of sheets is a wall of facades, each with its street below.
+.annex-index .annex-facades {
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 28vw), 1fr));
+    gap: 1.25rem 0.75rem;
+
+    a {
+        position: relative;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.4rem;
+        padding: 0;
+        font-size: 0.875rem;
+    }
+
+    img {
+        width: 100%;
+        transition: filter 0.2s;
+    }
+
+    a:hover img {
+        filter: brightness(1.08);
+    }
+
+    b {
+        position: absolute;
+        top: 0;
+        left: 0;
+        padding: 0.15rem 0.45rem;
+        background: var(--color-bg);
     }
 }
 

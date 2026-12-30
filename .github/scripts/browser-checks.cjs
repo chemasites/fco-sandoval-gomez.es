@@ -47,6 +47,7 @@ async function checkAnnex(origin, context) {
   await reads(wide, '2-3');
 
   await wide.locator('[data-action="index"]').click();
+  await wide.waitForFunction(() => document.querySelector('.annex-facades img').naturalWidth > 0);
   await wide.locator('#annex-query').fill('gongora');
   await wide.waitForFunction(() => document.querySelectorAll('.annex-results li').length === 1);
   await wide.locator('#annex-query').fill('yeso');

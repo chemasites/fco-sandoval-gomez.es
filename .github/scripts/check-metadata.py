@@ -9,7 +9,7 @@ import sys
 class Metadata(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.meta, self.alternates, self.blocks = {}, {}, []
+        self.meta, self.alternates, self.blocks, self.images = {}, {}, [], []
         self.in_json = False
         self.in_h1 = False
         self.headings = []
@@ -23,6 +23,8 @@ class Metadata(HTMLParser):
             self.meta[attrs.get('name', attrs.get('property'))] = attrs.get('content')
         if tag == 'link' and 'hreflang' in attrs:
             self.alternates[attrs['hreflang']] = attrs['href']
+        if tag == 'img' and attrs.get('src'):
+            self.images.append(attrs['src'])
         if tag == 'script' and attrs.get('type') == 'application/ld+json':
             self.in_json = True
             self.blocks.append('')
@@ -68,6 +70,13 @@ for file, metadata in parsed.items():
         assert metadata.meta['og:title'] == metadata.headings[0].strip(), (file, 'generic sharing title')
         assert metadata.meta['twitter:title'] == metadata.meta['og:title'], (file, 'inconsistent sharing title')
         assert metadata.meta.get('description'), (file, 'missing description')
+# Images served from this site must be in the build, the ones of the thesis annex included.
+for file, metadata in parsed.items():
+    for source in metadata.images:
+        url = urlparse(source)
+        if url.netloc in ('', urlparse(metadata.meta.get('og:url', '')).netloc) and url.path:
+            assert (root / unquote(url.path.lstrip('/'))).exists(), (file, 'missing image', source)
+
 # Pages that ask to stay out of search engines must not be offered to them elsewhere.
 listings = {name: (root / name).read_text() for name in ('sitemap.xml', 'atom.xml', 'search_index.es.js')}
 hidden = {

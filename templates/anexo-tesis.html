@@ -68,9 +68,9 @@
         <div lang="es">
             {% for town in annex.towns %}
             <h3>{{ town.name }} <span>{{ town.sheets | length }}</span></h3>
-            <ol data-group="{{ town.name }}">
+            <ol class="annex-facades" data-group="{{ town.name }}">
                 {% for sheet in town.sheets %}
-                <li><a href="#ficha-{{ sheet.code }}"><b>{{ sheet.code }}</b> <span>{{ sheet.street }}{% if sheet.name %} <i>{{ sheet.name }}</i>{% endif %}</span></a></li>
+                <li><a href="#ficha-{{ sheet.code }}"><img src="/{{ annex.folder }}/fachadas/{{ sheet.code }}.webp" alt="" width="300" height="375" loading="lazy" decoding="async"><b>{{ sheet.code }}</b> <span>{{ sheet.street }}{% if sheet.name %} <i>{{ sheet.name }}</i>{% endif %}</span></a></li>
                 {% endfor %}
             </ol>
             {% endfor %}
