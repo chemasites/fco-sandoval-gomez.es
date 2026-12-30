@@ -17,7 +17,9 @@ import pymupdf
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "static" / "anexo-tesis"
+# robots.txt keeps every crawler out of this folder, so all the files must stay inside it.
+FOLDER = "anexo-tesis/archivos"
+ASSETS = ROOT / "static" / FOLDER
 DATA = ROOT / "data" / "anexo-tesis.json"
 TOWNS = ("Cehegín", "Caravaca", "Moratalla")
 # The form is the same on every sheet, so its headings and labels are known.
@@ -49,7 +51,7 @@ def ticked(text):
 
 def facts_of(left, right):
     """What the author ticked on a sheet, in words a reader would search for."""
-    facts = ticked(re.split(r"Uso actual", left)[1].split("Fecha de")[0])
+    facts = ticked(left.split("Uso actual")[1].split("Fecha de")[0])
     facts += [f"Modelo {model}" for model in ticked(left.split("Modelo")[1].split("Nº de")[0])]
     if built := field(left, "Fecha de *\nconstrucción", "Modelo").strip("-—"):
         facts.append(f"Construcción: {built}")
@@ -148,6 +150,7 @@ def main():
         width, height = image.size
     DATA.parent.mkdir(exist_ok=True)
     DATA.write_text(json.dumps({
+        "folder": FOLDER,
         "width": width,
         "height": height,
         "megabytes": round(source.stat().st_size / 1_000_000),

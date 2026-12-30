@@ -24,8 +24,7 @@ done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-node_modules() { [ -d "$scripts/node_modules" ] || npm ci --prefix "$scripts"; }
-
+# Other sites being down must not block a push, so their links are left out.
 step "Content, frontmatter and internal links"
 zola check --skip-external-links
 step "Languages and UI strings"
@@ -37,23 +36,15 @@ step "Page metadata"
 step "llms.txt"
 "$python" "$scripts/generate-llms.py" "$tmp/public"
 
-base=$(git merge-base HEAD origin/main 2>/dev/null || git rev-parse HEAD)
-if [ -n "$(git diff --name-only "$base" -- "$scripts"; git ls-files --others --exclude-standard -- "$scripts")" ]; then
-  step "Script tests"
-  node_modules
-  npm test --prefix "$scripts" -- --runInBand
-fi
+step "Script tests"
+[ -d "$scripts/node_modules" ] || npm ci --prefix "$scripts"
+npm test --prefix "$scripts" -- --runInBand
 
 if $browser; then
   step "Browser checks"
-  node_modules
   chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   if [ -z "${BROWSER_EXECUTABLE:-}" ] && [ -x "$chrome" ]; then export BROWSER_EXECUTABLE="$chrome"; fi
   node "$scripts/browser-checks.cjs" "$tmp/public"
 fi
-
-# Last, and only a warning: a page can be fine while the site it links to is down.
-step "External links"
-zola check > "$tmp/links.log" 2>&1 || { echo "WARNING: some external links failed, which does not block a push:"; grep 'Broken link' "$tmp/links.log" || cat "$tmp/links.log"; }
 
 echo "All checks passed"

@@ -3,7 +3,7 @@ permissions:
     - shell(zola check:*)
     - shell(zola build:*)
     - shell(zola serve:*)
-    - shell(.agnostic-ai/scripts/verify-site.sh:*)
+    - shell(.github/scripts/verify-site.sh:*)
     - shell(gh run list:*)
     - shell(gh run watch:*)
 protected:

@@ -37,39 +37,37 @@ Posts published before September 2026 keep `aliases` for their old `/en/` and
 ### Thesis annex
 
 `/anexo-tesis/` is a page-turning book, linked from a QR code printed in the
-thesis. Rebuild its images, index and search data from the PDF with:
+thesis. Its files live in the private repository
+`Chemaclass/fco-sandoval-gomez-anexo`, never in this one: it is public, and
+search engines read GitHub. The deploy adds them from the day set in
+`.github/workflows/main.yml`, with the read-only key in the `ANNEX_DEPLOY_KEY`
+secret. Until then the page shows a notice.
+
+To see the book locally, or to prepare a new version of the PDF:
 
 ```bash
 uv run .github/scripts/build-thesis-annex.py path/to/annex.pdf
 ```
 
-Without `data/anexo-tesis.json` the page shows a "coming soon" notice. This
-repository is public, so committing those files publishes the annex. They stay in
-`.gitignore` until then.
+The private repository's `README.md` explains how to publish the result.
+
+The page asks search engines not to index it. GitHub Pages cannot send that
+request with a file, so `static/robots.txt` keeps crawlers out of the PDF and
+the images. `check-metadata.py` stops the deploy if either protection is lost.
 
 ### Checks
 
-Use Zola 0.23.6 to match CI. `.agnostic-ai/scripts/verify-site.sh` runs the
-checks below plus `zola check`, and the script tests only when `.github/scripts/`
-changed. Add `--browser` for the browser checks. To run them one by one from the
-repository root:
+From the repository root, with Python 3.11 or newer:
 
 ```bash
-npm ci --prefix .github/scripts
-npm test --prefix .github/scripts -- --runInBand
-python3 .github/scripts/check-translations.py  # Python 3.11+
-zola build
-python3 .github/scripts/check-metadata.py
-python3 .github/scripts/generate-llms.py
+.github/scripts/verify-site.sh            # content, build, metadata and script tests
+.github/scripts/verify-site.sh --browser  # the same, and the browser checks
 ```
 
-`check-translations.py` fails when a post gains an `.en.md` or `.it.md` file, or
-when a static page loses one.
+CI runs this script too. One of its checks, `check-translations.py`, fails when a
+post gains an `.en.md` or `.it.md` file, or when a static page loses one.
 
-For browser checks, install Chromium with `npx playwright install chromium` from
-`.github/scripts`, then run `node .github/scripts/browser-checks.cjs public` from
-the repository root. Alternatively set `BROWSER_EXECUTABLE` to a local Chrome
-binary. The checks serve the build locally and block third-party requests.
-They cover keyboard search, image dialogs, mobile layout,
-responsive local images, image visibility without JavaScript, search failures,
-Spanish-only posts in the EN/IT sections, and old post URL redirects.
+The browser checks use Google Chrome on a Mac. Elsewhere, install Chromium with
+`npx playwright install chromium` from `.github/scripts`, or set
+`BROWSER_EXECUTABLE` to a local browser. They serve the build locally and block
+third-party requests.

@@ -26,10 +26,9 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const mix = (a, b, amount) => a + (b - a) * amount;
 const smooth = value => { const v = clamp(value, 0, 1); return v * v * (3 - 2 * v); };
 
-const pages = [...document.querySelectorAll('.annex-pages img')].map(img => ({
-    number: Number(img.dataset.page),
-    // Same origin whatever the host, or WebGL refuses the image.
-    path: new URL(img.src).pathname,
+const pages = [...document.querySelectorAll('.annex-pages img')].map((img, i) => ({
+    number: i + 1,
+    path: img.src,
     label: img.dataset.label,
     id: img.id.startsWith('p-') ? '' : img.id,
     alt: img.alt,
@@ -103,9 +102,8 @@ varying vec2 vAt;
 varying vec3 vNormal;
 varying float vTurn;
 uniform sampler2D uFaceA, uFaceB;
-uniform float uDir, uBlankA, uBlankB, uDim;
+uniform float uDir, uDim;
 const vec3 LIGHT = vec3(-.16, -.34, 1.);
-const vec3 PAPER = vec3(.985, .98, .965);
 // Same stops as the .annex-side gradient, so the page does not change when it lands.
 float gutter(float s) {
     if (s < .025) return mix(.30, .13, s / .025);
@@ -115,14 +113,11 @@ float gutter(float s) {
 }
 void main() {
     bool first = gl_FrontFacing == (uDir > 0.);
-    vec2 same = vec2(vAt.x, vAt.y);
     vec2 mirrored = vec2(1. - vAt.x, vAt.y);
-    vec3 a = texture2D(uFaceA, uDir > 0. ? same : mirrored).rgb;
-    vec3 b = texture2D(uFaceB, uDir > 0. ? mirrored : same).rgb;
-    float blank = first ? uBlankA : uBlankB;
-    vec3 other = first ? b : a;
-    vec3 color = mix(first ? a : b, PAPER * mix(vec3(1.), other, .1), blank);
-    color *= mix(vec3(1.), other, .1 * vTurn * (1. - blank));
+    vec3 a = texture2D(uFaceA, uDir > 0. ? vAt : mirrored).rgb;
+    vec3 b = texture2D(uFaceB, uDir > 0. ? mirrored : vAt).rgb;
+    // The other side shows through a little while the sheet is up.
+    vec3 color = (first ? a : b) * mix(vec3(1.), first ? b : a, .1 * vTurn);
     vec3 normal = normalize(vNormal) * (first ? 1. : -1.);
     float light = clamp(dot(normal, LIGHT), 0., 1.);
     float shade = mix(.4, 1., light);
@@ -164,7 +159,7 @@ void main() {
 }`;
 
 function createRenderer() {
-    const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+    const gl = canvas.getContext('webgl');
     if (!gl) return null;
 
     function program(vertex, fragment) {
@@ -205,7 +200,7 @@ function createRenderer() {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
 
-    const shadowMap = gl.createTexture(), shadowDepth = gl.createRenderbuffer(), shadowTarget = gl.createFramebuffer();
+    const shadowMap = texture(), shadowDepth = gl.createRenderbuffer(), shadowTarget = gl.createFramebuffer();
     const size = { width: 0, height: 0, density: 1, shadowWidth: 1, shadowHeight: 1 };
 
     // A lamp above and slightly up-left of the reader, wide enough for soft edges.
@@ -214,19 +209,16 @@ function createRenderer() {
         return [0.12 + radius * Math.cos(turn), 0.2 + radius * Math.sin(turn)];
     });
 
-    function texture(width, height, source) {
+    function texture(source) {
         const made = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, made);
         if (source) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
         return made;
     }
-    const nothing = texture(1, 1);
-
-    function shape({ uniforms }, turn, view) {
-        gl.uniform2f(uniforms.uPage, view.width, view.height);
-        gl.uniform2f(uniforms.uOrigin, view.spine, view.top);
+    function shape({ uniforms }, turn, place) {
+        gl.uniform2f(uniforms.uPage, place.width, place.height);
+        gl.uniform2f(uniforms.uOrigin, place.spine, place.top);
         gl.uniform2f(uniforms.uCanvas, size.width, size.height);
         gl.uniform1f(uniforms.uP, turn.p);
         gl.uniform1f(uniforms.uBend, bendAt(turn.p));
@@ -249,7 +241,6 @@ function createRenderer() {
             size.shadowHeight = Math.max(1, Math.round(height / 3));
             gl.bindTexture(gl.TEXTURE_2D, shadowMap);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size.shadowWidth, size.shadowHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-            for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
             gl.bindRenderbuffer(gl.RENDERBUFFER, shadowDepth);
             gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size.shadowWidth, size.shadowHeight);
             gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
@@ -257,28 +248,25 @@ function createRenderer() {
             gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         },
-        upload: source => texture(0, 0, source),
+        upload: texture,
         free: item => gl.deleteTexture(item),
         clear() {
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-            gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         },
-        draw(turn, view) {
+        draw(turn, place) {
             const count = triangles.length;
             gl.enable(gl.DEPTH_TEST);
-            gl.depthFunc(gl.LESS);
             gl.enable(gl.BLEND);
 
             // One flattened copy of the sheet per lamp point. Each copy has its own
             // depth, so where the sheet overlaps itself it still counts once.
             gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
             gl.viewport(0, 0, size.shadowWidth, size.shadowHeight);
-            gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.blendFunc(gl.ONE, gl.ONE);
             gl.useProgram(shadow.built);
-            shape(shadow, turn, view);
+            shape(shadow, turn, place);
             gl.uniform1f(shadow.uniforms.uWeight, 1 / LAMP.length);
             LAMP.forEach(([x, y], i) => {
                 gl.uniform3f(shadow.uniforms.uSlope, x, y, 0.9 - 1.8 * i / LAMP.length);
@@ -301,16 +289,14 @@ function createRenderer() {
 
             gl.enable(gl.DEPTH_TEST);
             gl.useProgram(sheet.built);
-            shape(sheet, turn, view);
+            shape(sheet, turn, place);
             const { uniforms } = sheet;
-            gl.uniform3f(uniforms.uEye, view.eye, view.top + view.height * 0.62, view.height * 2.7);
-            gl.uniform1f(uniforms.uDim, view.dim);
-            gl.uniform1f(uniforms.uBlankA, turn.a ? 0 : 1);
-            gl.uniform1f(uniforms.uBlankB, turn.b ? 0 : 1);
+            gl.uniform3f(uniforms.uEye, place.eye, place.top + place.height * 0.62, place.height * 2.7);
+            gl.uniform1f(uniforms.uDim, turn.dim);
             gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, turn.a ? textureOf(turn.a) : nothing);
+            gl.bindTexture(gl.TEXTURE_2D, textureOf(turn.a));
             gl.activeTexture(gl.TEXTURE1);
-            gl.bindTexture(gl.TEXTURE_2D, turn.b ? textureOf(turn.b) : nothing);
+            gl.bindTexture(gl.TEXTURE_2D, textureOf(turn.b));
             gl.uniform1i(uniforms.uFaceA, 0);
             gl.uniform1i(uniforms.uFaceB, 1);
             gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
@@ -320,8 +306,7 @@ function createRenderer() {
 
 let renderer = null;
 function startRenderer() {
-    textures.clear();
-    try { renderer = createRenderer(); } catch (error) { console.warn(error); renderer = null; }
+    try { renderer = createRenderer(); } catch (error) { console.warn(error); }
 }
 
 // ---------------------------------------------------- Images and their textures
@@ -334,7 +319,6 @@ function imageOf(page) {
     if (!entry) {
         const img = new Image();
         img.decoding = 'sync';
-        img.draggable = false;
         img.alt = page.alt;
         img.src = page.path;
         entry = { img, ready: false };
@@ -375,7 +359,7 @@ function textureOf(page) {
 }
 
 function dropTextures() {
-    if (renderer) for (const item of textures.values()) renderer.free(item);
+    for (const item of textures.values()) renderer.free(item);
     textures.clear();
 }
 
@@ -393,6 +377,9 @@ const view = { width: 0, height: 0, spine: 0, top: 0, bleed: 0 };
 
 const spreads = [{ left: null, right: pages[0] }];
 for (let i = 1; i < pages.length; i += 2) spreads.push({ left: pages[i], right: pages[i + 1] || null });
+
+// Where the book rests once the sheet in the air lands.
+const landing = () => turn?.goal === 1 ? turn.to : at;
 
 const both = stop => [stop.left, stop.right].filter(Boolean);
 const seen = stop => stop.side ? [stop[stop.side]] : both(stop);
@@ -416,11 +403,12 @@ function buildStops() {
 function layout() {
     const width = stage.clientWidth, height = stage.clientHeight;
     if (!width || !height || (view.stageWidth === width && view.stageHeight === height)) return;
-    stopTurn();
-    const page = stops.length ? mainPage(stops[at]) : pages[0];
+    at = landing();
+    dropTurn();
+    const page = stops.length ? mainPage(stops[at]) : linked || pages[0];
     view.stageWidth = width;
     view.stageHeight = height;
-    single = !(width > height && width >= 540);
+    single = width <= height || width < 540;
     const margin = single ? 14 : 30;
     view.width = Math.floor(Math.min((width - 2 * margin) / (single ? 1 : 2), (height - (single || height < 480 ? 16 : 36)) / RATIO));
     view.height = Math.round(view.width * RATIO);
@@ -455,6 +443,8 @@ function moveBook(offset) {
     book.style.transform = `translate(${shiftX}px, ${shiftY}px) scale(${scale})`;
 }
 
+const pageText = current => viewer.dataset.pageOf.replace('{current}', current).replace('{total}', pages.length);
+
 function showStop() {
     const stop = stops[at];
     placeSide('left', stop.left);
@@ -467,7 +457,7 @@ function showStop() {
     const main = mainPage(stop);
     const numbers = seen(stop).filter(page => !page.blank).map(page => page.number);
     const count = document.createElement('span');
-    count.textContent = viewer.dataset.pageOf.replace('{current}', numbers.join('-')).replace('{total}', pages.length);
+    count.textContent = pageText(numbers.join('-'));
     status.replaceChildren();
     if (main.label) {
         const label = document.createElement('strong');
@@ -487,19 +477,20 @@ function showStop() {
 let warming = 0;
 function keepNear() {
     const { order } = stops[at];
-    const around = [0, 1, -1, 2].map(by => spreads[order + by]).filter(Boolean).flatMap(both);
+    const near = by => spreads[order + by] ? both(spreads[order + by]) : [];
+    const around = [0, 1, -1, 2].flatMap(near);
     around.forEach(imageOf);
     for (const page of images.keys()) if (!around.includes(page)) images.delete(page);
     const ticket = ++warming;
-    const next = [spreads[order], spreads[order + 1], spreads[order - 1]].filter(Boolean).flatMap(both);
+    const next = [0, 1, -1].flatMap(near);
     const idle = window.requestIdleCallback || (run => setTimeout(run, 80));
-    const step = () => {
+    const warm = () => {
         if (ticket !== warming || turn || !renderer || reducedMotion.matches) return;
         const page = next.shift();
         if (!page) return;
-        imageOf(page).loaded.then(() => { if (ticket === warming && !turn && renderer) textureOf(page); }, () => {}).then(() => idle(step));
+        imageOf(page).loaded.then(() => { if (ticket === warming && !turn && renderer) textureOf(page); }, () => {}).then(() => idle(warm));
     };
-    idle(step);
+    idle(warm);
 }
 
 function remember() {
@@ -513,21 +504,18 @@ function remember() {
 // Between two spreads one sheet turns. Between the two pages of a spread, on a
 // tall screen, no paper moves: the view slides across the spine.
 const isSlide = to => stops[to].order === stops[at].order;
-const isReady = to => [...both(stops[at]), ...both(stops[to])].every(page => imageOf(page).ready);
-const canAnimate = to => !reducedMotion.matches && (isSlide(to) || (renderer && !renderer.lost()));
+const needed = to => [...both(stops[at]), ...both(stops[to])];
+const isReady = to => needed(to).every(page => imageOf(page).ready);
+const canTurn = to => stops[to] && !reducedMotion.matches && (isSlide(to) || (renderer && !renderer.lost())) && isReady(to);
 
 function beginTurn(to, lead) {
     const now = stops[at], next = stops[to], dir = Math.sign(to - at), slide = isSlide(to);
-    turn = { from: at, to, dir, slide, lead, p: 0, speed: 0, mode: 'peek', goal: 0, offsets: [offsetOf(now), offsetOf(next)] };
-    if (!slide) {
-        turn.a = dir > 0 ? now.right : now.left;
-        turn.b = dir > 0 ? next.left : next.right;
-        canvas.style.visibility = 'visible';
-    }
+    const [lifted, other] = dir > 0 ? ['right', 'left'] : ['left', 'right'];
+    turn = { to, dir, slide, lead, a: now[lifted], b: next[other], p: 0, speed: 0, mode: 'peek', goal: 0, offsets: [offsetOf(now), offsetOf(next)], dim: Number(getComputedStyle(viewer).getPropertyValue('--annex-dim')) };
+    if (!slide) canvas.style.visibility = 'visible';
     drawTurn();
-    if (!slide) dir > 0 ? placeSide('right', next.right) : placeSide('left', next.left);
+    if (!slide) placeSide(lifted, next[lifted]);
     run();
-    return turn;
 }
 
 // The view follows the outer edge of the sheet.
@@ -542,13 +530,11 @@ function drawTurn() {
         spine: view.spine + offset,
         top: view.top + view.bleed,
         eye: view.stageWidth / 2,
-        dim: document.documentElement.classList.contains('theme-dark') ? 0.92 : 1,
     });
     moveBook(offset);
 }
 
 function release(commit) {
-    if (!turn) return;
     turn.goal = commit ? 1 : 0;
     turn.mode = 'settle';
     turn.start = turn.p;
@@ -558,7 +544,6 @@ function release(commit) {
     turn.launch = clamp(turn.speed * turn.duration, commit ? 0 : -3 * left, commit ? 3 * left : 0);
     turn.clock = 0;
     if (commit && !turn.slide) rustle();
-    run();
 }
 
 let frame = 0, before = 0;
@@ -575,10 +560,9 @@ function tick(now) {
     before = now;
     const previous = turn.p;
     if (turn.mode === 'settle') {
-        turn.clock += elapsed * (queued ? 2.4 : 1);
+        turn.clock += elapsed * (queued === null ? 1 : 2.4);
         const u = clamp(turn.clock / turn.duration, 0, 1);
-        turn.p = turn.start + turn.launch * u * (1 - u) * (1 - u) + (turn.goal - turn.start) * u * u * (3 - 2 * u);
-        turn.p = clamp(turn.p, 0, 1);
+        turn.p = clamp(mix(turn.start, turn.goal, smooth(u)) + turn.launch * u * (1 - u) ** 2, 0, 1);
         if (u === 1) return finishTurn();
     } else {
         turn.p += (turn.goal - turn.p) * (1 - Math.exp(-elapsed / (turn.mode === 'drag' ? 38 : 130)));
@@ -590,18 +574,17 @@ function tick(now) {
 }
 
 function finishTurn() {
-    const done = turn;
-    const committed = done.goal === 1;
-    turn.p = done.goal;
+    const committed = turn.goal === 1;
+    turn.p = turn.goal;
     drawTurn();
+    at = landing();
     turn = null;
-    at = committed ? done.to : done.from;
     showStop();
     if (committed) remember();
     // The pages under the canvas need a frame to paint before it goes.
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!turn) hideCanvas(); }));
-    if (queued) {
-        const { to } = queued;
+    if (queued !== null) {
+        const to = queued;
         queued = null;
         go(to);
     }
@@ -610,16 +593,6 @@ function finishTurn() {
 function hideCanvas() {
     canvas.style.visibility = 'hidden';
     renderer?.clear();
-}
-
-// Before the page size changes: a turn on its way counts as done.
-function stopTurn() {
-    if (!turn) return;
-    if (turn.mode === 'settle' && turn.goal === 1) at = turn.to;
-    letGo();
-    turn = null;
-    queued = null;
-    hideCanvas();
 }
 
 // A lifted corner or a held sheet goes back at once, because something else was asked for.
@@ -642,7 +615,7 @@ async function go(to) {
     if (!stops[to]) return;
     if (turn?.mode === 'settle') {
         // The sheet in the air speeds up, and this is where the book goes next.
-        queued = to === (turn.goal === 1 ? turn.to : turn.from) ? null : { to };
+        queued = to === landing() ? null : to;
         return;
     }
     if (turn?.to === to) {
@@ -656,7 +629,7 @@ async function go(to) {
     resetZoom();
     viewer.classList.toggle('is-loading', !isReady(to));
     if (!isReady(to)) {
-        await Promise.allSettled([...both(stops[at]), ...both(stops[to])].map(page => imageOf(page).loaded));
+        await Promise.allSettled(needed(to).map(page => imageOf(page).loaded));
         if (ticket !== request) return;
         viewer.classList.remove('is-loading');
         // The phone may have been turned meanwhile, which changes the stops.
@@ -664,7 +637,7 @@ async function go(to) {
         if (turn?.mode === 'peek') dropTurn();
         if (turn || to === at) return;
     }
-    if (canAnimate(to) && isReady(to)) {
+    if (canTurn(to)) {
         beginTurn(to, 0.32);
         release(true);
         return;
@@ -676,15 +649,14 @@ async function go(to) {
 }
 // Steps asked for during a turn add up, so three quick taps move three stops.
 function step(by) {
-    const from = turn?.mode === 'settle' ? queued?.to ?? (turn.goal === 1 ? turn.to : turn.from) : at;
-    go(clamp(from + by, 0, stops.length - 1));
+    go(clamp((queued ?? landing()) + by, 0, stops.length - 1));
 }
 
 function pageFromHash(hash = location.hash) {
     let id;
     try { id = decodeURIComponent(hash.slice(1)); } catch { return undefined; }
     const number = /^p-(\d+)$/.exec(id)?.[1];
-    return pages.find(page => number ? page.number === Number(number) : id && page.id === id);
+    return number ? pages[number - 1] : pages.find(page => id && page.id === id);
 }
 function goToPage(page) {
     if (page) go(stopOf(page));
@@ -692,7 +664,6 @@ function goToPage(page) {
 
 // ------------------------------------------------------------------------ Zoom
 function applyZoom(scale, x, y) {
-    scale = clamp(scale, 1, MAX_ZOOM);
     const stop = stops[at];
     const spine = view.spine + offsetOf(stop);
     const left = spine - (stop.left && stop.side !== 'right' ? view.width : 0);
@@ -719,9 +690,7 @@ function zoomAt(point, scale) {
     const x = point.x - view.stageWidth / 2, y = point.y - view.stageHeight / 2;
     applyZoom(scale, x - (x - zoom.x) * factor, y - (y - zoom.y) * factor);
 }
-function resetZoom() {
-    if (view.stageWidth && stops.length) applyZoom(1, 0, 0);
-}
+const resetZoom = () => applyZoom(1, 0, 0);
 function sharpen() {
     const stop = stops[at];
     for (const name of stop.side ? [stop.side] : ['left', 'right']) {
@@ -729,7 +698,6 @@ function sharpen() {
         if (!page || sides[name].childNodes.length > 1) continue;
         const large = new Image();
         large.alt = '';
-        large.draggable = false;
         large.src = page.path.replace(/([^/]+)$/, 'zoom/$1');
         large.decode().then(() => {
             if (zoom.scale > 1.25 && stops[at] === stop && sides[name].childNodes.length === 1) sides[name].append(large);
@@ -748,7 +716,7 @@ const local = event => {
 };
 // Where a stage point falls on the open book: side and distance from the spine (0 to 1).
 function onPage(point) {
-    const stop = stops[turn?.mode === 'settle' && turn.goal === 1 ? turn.to : at];
+    const stop = stops[landing()];
     const x = (point.x - view.spine - offsetOf(stop)) / view.width;
     const t = (point.y - view.top) / view.height;
     if (t < -0.03 || t > 1.03 || Math.abs(x) > 1.05) return null;
@@ -764,11 +732,10 @@ function startDrag(point) {
     // On one page a swipe says where to go. On two, the side that is held does.
     const dir = single ? -Math.sign(dx) : spot.x >= 0 ? 1 : -1;
     const to = at + dir;
-    if (!stops[to] || !canAnimate(to) || !isReady(to) || (!turn && dx * dir > 0)) return false;
+    if (!canTurn(to) || (!turn && dx * dir > 0)) return false;
     if (turn && turn.to !== to) dropTurn();
     if (!turn) beginTurn(to, leadFrom(spot.t));
     turn.mode = 'drag';
-    turn.goal = turn.p;
     // On one page the view moves too, so the outer edge is what follows the finger.
     gesture.grip = single ? 1 : clamp(Math.abs(spot.x), 0.5, 1);
     gesture.t = spot.t;
@@ -814,9 +781,9 @@ stage.addEventListener('pointermove', event => {
         return;
     }
     pointers.set(event.pointerId, point);
-    if (!gesture || gesture.kind === 'ignored') return;
+    if (gesture.kind === 'ignored') return;
     if (gesture.kind === 'pinch') {
-        if (pointers.size < 2 || turn) return;
+        if (turn) return;
         const [one, two] = [...pointers.values()];
         const middle = { x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 };
         if (gesture.middle) applyZoom(zoom.scale, zoom.x + middle.x - gesture.middle.x, zoom.y + middle.y - gesture.middle.y);
@@ -841,7 +808,7 @@ stage.addEventListener('pointermove', event => {
         step(-Math.sign(dx));
     }
     if (gesture.kind === 'pan') applyZoom(zoom.scale, zoom.x + point.x - gesture.last.x, zoom.y + point.y - gesture.last.y);
-    if (gesture.kind === 'turn' && turn?.mode === 'drag') drag(point);
+    if (gesture.kind === 'turn') drag(point);
     gesture.last = point;
 });
 
@@ -856,8 +823,7 @@ function lift(event) {
         return;
     }
     gesture = null;
-    if (!ended) return;
-    if (ended.kind === 'turn' && turn?.mode === 'drag') {
+    if (ended.kind === 'turn') {
         const flick = turn.speed * 1000;
         release(event.type !== 'pointercancel' && (flick > 0.55 || (turn.p > 0.33 && flick > -0.4)));
     } else if (ended.kind === 'press' && event.type === 'pointerup' && event.timeStamp - ended.time < 450) tap(ended.origin, event.timeStamp);
@@ -883,9 +849,8 @@ function peek(point) {
     if (zoom.scale > 1 || gesture || (turn && turn.mode !== 'peek') || single) return;
     const spot = onPage(point);
     const dir = spot && Math.abs(spot.x) > 0.86 ? Math.sign(spot.x) : 0;
-    viewer.classList.toggle('is-edge', Boolean(dir));
-    if (!dir || !stops[at + dir] || !canAnimate(at + dir) || !isReady(at + dir)) return endPeek();
-    if (turn && turn.dir !== dir) return endPeek();
+    if (!dir || !canTurn(at + dir) || (turn && turn.dir !== dir)) return endPeek();
+    viewer.classList.add('is-edge');
     if (!turn) beginTurn(at + dir, spot.t > 0.5 ? 0.5 : -0.5);
     turn.goal = 0.085;
 }
@@ -960,14 +925,14 @@ const SKIPPED = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'en', 'con', 'y'
 
 const entries = [...index.querySelectorAll('a')].map(link => {
     const id = link.hash.slice(1);
-    const town = link.closest('ol').previousElementSibling.firstChild.textContent.trim();
+    const { group } = link.closest('ol').dataset;
     const code = link.querySelector('b')?.textContent || '';
-    return { id, code, link, town: code && town, main: words(link.querySelector('span').textContent), place: words(town), facts: [] };
+    return { id, code, link, town: code && group, main: words(link.querySelector('span').textContent), place: words(group), facts: [] };
 });
 
 let facts = null;
 function loadFacts() {
-    facts ||= fetch(new URL(viewer.dataset.search).pathname).then(answer => {
+    facts ||= fetch(viewer.dataset.search).then(answer => {
         if (!answer.ok) throw new Error(answer.status);
         return answer.json();
     }).then(all => {
@@ -1012,13 +977,13 @@ function search() {
         item.append(link);
         results.append(item);
     }
-    const number = terms.length === 1 && /^\d+$/.test(terms[0]) && pages[terms[0] - 1];
-    if (number) {
-        const link = document.createElement('a');
-        link.href = '#p-' + number.number;
-        link.textContent = viewer.dataset.pageOf.replace('{current}', number.number).replace('{total}', pages.length);
-        results.append(document.createElement('li'));
-        results.lastChild.append(link);
+    const page = terms.length === 1 && /^\d+$/.test(terms[0]) && pages[terms[0] - 1];
+    if (page) {
+        const item = document.createElement('li'), link = document.createElement('a');
+        link.href = '#p-' + page.number;
+        link.textContent = pageText(page.number);
+        item.append(link);
+        results.append(item);
     }
     const count = results.children.length;
     report.textContent = count ? report.dataset.results.replace('{n}', count) : report.dataset.none;
@@ -1034,7 +999,6 @@ function setFull(full) {
     viewer.classList.toggle('is-full', full);
     button('fullscreen').setAttribute('aria-pressed', full);
     document.documentElement.classList.toggle('annex-full', full);
-    for (const element of document.querySelectorAll('.site-header, .site-footer, .cta-section, .annex-header')) element.inert = full;
 }
 const actions = {
     previous: () => step(-1),
@@ -1066,7 +1030,6 @@ viewer.addEventListener('click', event => {
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); });
 
-dialog.append(index);
 dialog.addEventListener('click', event => {
     if (event.target === dialog || event.target.closest('.annex-dialog__close')) return dialog.close();
     const link = event.target.closest('a[href^="#"]');
@@ -1092,8 +1055,7 @@ document.addEventListener('keydown', event => {
 });
 window.addEventListener('hashchange', () => {
     // Other links on the page, such as the skip link, also change the hash.
-    const page = pageFromHash() || (location.hash ? null : pages[0]);
-    if (page) goToPage(page);
+    goToPage(location.hash ? pageFromHash() : pages[0]);
 });
 
 canvas.addEventListener('webglcontextlost', event => {
@@ -1115,23 +1077,20 @@ viewer.hidden = false;
 try {
     startRenderer();
     layout();
-    if (linked) {
-        at = stopOf(linked);
-        showStop();
-    }
 } catch (error) {
     // Better the plain list of pages than an empty desk.
     viewer.hidden = true;
-    viewer.after(index);
     document.documentElement.classList.remove('annex-js');
     throw error;
 }
+dialog.append(index);
 new ResizeObserver(layout).observe(stage);
 
 // A closed book lifts its corner once, as an invitation.
 if (!linked) setTimeout(() => {
-    if (turn || at || zoom.scale > 1 || pointers.size || dialog.open || !canAnimate(1) || !isReady(1)) return;
-    beginTurn(1, 0.5).goal = 0.16;
+    if (turn || at || zoom.scale > 1 || pointers.size || dialog.open || !canTurn(1)) return;
+    beginTurn(1, 0.5);
+    turn.goal = 0.16;
     setTimeout(endPeek, 750);
 }, 1300);
 })();

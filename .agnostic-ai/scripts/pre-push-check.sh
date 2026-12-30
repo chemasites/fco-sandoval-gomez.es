@@ -3,7 +3,7 @@
 grep -Eq 'git( +-[^ ]+( +(\\"[^"]*\\"|[^ -][^ ]*))?)* +push' || exit 0
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-verify="$root/.agnostic-ai/scripts/verify-site.sh"
+verify="$root/.github/scripts/verify-site.sh"
 [ -x "$verify" ] || exit 0
 
 output=$("$verify" 2>&1) && exit 0

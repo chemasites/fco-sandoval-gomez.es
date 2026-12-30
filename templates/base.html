@@ -22,14 +22,14 @@
 
     <!-- Lightbox Modal -->
     <dialog id="lightbox" aria-label="{% if lang == 'en' %}Image viewer{% elif lang == 'it' %}Visualizzatore immagini{% else %}Visor de imágenes{% endif %}" class="lightbox" onclick="closeLightbox(event)">
-        <button class="lightbox-close" onclick="closeLightbox(event)" aria-label="{% if lang == 'en' %}Close{% elif lang == 'it' %}Chiudi{% else %}Cerrar{% endif %}">&times;</button>
-        <button class="lightbox-prev" onclick="navigateLightbox(event, -1)" aria-label="{% if lang == 'en' %}Previous{% elif lang == 'it' %}Precedente{% else %}Anterior{% endif %}">&#10094;</button>
+        <button class="lightbox-close" onclick="closeLightbox(event)" aria-label="{{ config.extra.i18n[lang].btn_close }}">&times;</button>
+        <button class="lightbox-prev" onclick="navigateLightbox(event, -1)" aria-label="{{ config.extra.i18n[lang].btn_previous }}">&#10094;</button>
         <div class="lightbox-content">
             <img id="lightbox-img" src="" alt="">
             <div id="lightbox-caption" class="lightbox-caption"></div>
             <div id="lightbox-counter" class="lightbox-counter" role="status"></div>
         </div>
-        <button class="lightbox-next" onclick="navigateLightbox(event, 1)" aria-label="{% if lang == 'en' %}Next{% elif lang == 'it' %}Successivo{% else %}Siguiente{% endif %}">&#10095;</button>
+        <button class="lightbox-next" onclick="navigateLightbox(event, 1)" aria-label="{{ config.extra.i18n[lang].btn_next }}">&#10095;</button>
     </dialog>
 
     <script defer src="{{ get_url(path='js/main.js') }}"></script>

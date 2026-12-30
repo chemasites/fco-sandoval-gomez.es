@@ -2,7 +2,7 @@
 
 {% block title %}{{ page.title }} | Francisco Sandoval Gómez{% endblock %}
 
-{# The annex files stay out of this public repository until publication day. Without them the page shows a notice. #}
+{# The deploy adds the annex files from a private repository. Without them the page shows a notice. #}
 {% block head %}
 {% if load_data(path="data/anexo-tesis.json", required=false) %}
 {# Hide the plain list of pages while the book loads, and bring it back if the book never starts. #}
@@ -19,21 +19,16 @@
 {% block content %}
 {% set ui = config.extra.i18n[lang] %}
 {% set annex = load_data(path="data/anexo-tesis.json", required=false) %}
-<section class="annex{% if not annex %} annex--notice{% endif %}">
+{% if not annex %}
+{{ <sections.page_header title={page.title} description={ui.annex_soon} note={page.description} /> }}
+{% else %}
+<section class="annex">
     <header class="container annex-header">
         <h1>{{ page.title }}</h1>
-        {% if annex %}
-        <a class="annex-download" href="{{ get_url(path='anexo-tesis/anexos-tesis.pdf') }}" download rel="nofollow">{{ ui.annex_download }} <span>{{ annex.megabytes }} MB</span></a>
-        {% endif %}
+        <a class="btn btn-primary annex-download" href="/{{ annex.folder }}/anexos-tesis.pdf" download rel="nofollow">{{ ui.annex_download }} <span>{{ annex.megabytes }} MB</span></a>
     </header>
 
-    {% if not annex %}
-    <div class="container annex-notice">
-        <p>{{ page.description }}</p>
-        <p><strong>{{ ui.annex_soon }}</strong></p>
-    </div>
-    {% else %}
-    <div class="annex-viewer" id="annex-viewer" role="region" data-search="{{ get_url(path='anexo-tesis/search.json') }}" aria-label="{{ page.title }}" hidden
+    <div class="annex-viewer" id="annex-viewer" role="region" data-search="/{{ annex.folder }}/search.json" aria-label="{{ page.title }}" hidden
         data-width="{{ annex.width }}" data-height="{{ annex.height }}" data-page-of="{{ ui.page_of }}">
         <div class="annex-stage">
             <div class="annex-book">
@@ -52,11 +47,11 @@
             <button type="button" data-action="next" aria-label="{{ ui.btn_next }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
             <button type="button" data-action="zoom" aria-pressed="false" aria-label="{{ ui.annex_zoom }}" title="{{ ui.annex_zoom }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5M8.5 11h5M11 8.500v5"/></svg></button>
             <button type="button" data-action="sound" aria-pressed="false" aria-label="{{ ui.annex_sound }}" title="{{ ui.annex_sound }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="annex-on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="annex-off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
-            <button type="button" class="annex-toolbar__full" data-action="fullscreen" aria-pressed="false" aria-label="{{ ui.annex_fullscreen }}" title="{{ ui.annex_fullscreen }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="annex-off" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="annex-on" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
-            <a class="annex-toolbar__download" href="{{ get_url(path='anexo-tesis/anexos-tesis.pdf') }}" download rel="nofollow" aria-label="{{ ui.annex_download }}, {{ annex.megabytes }} MB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/></svg></a>
+            <button type="button" data-action="fullscreen" aria-pressed="false" aria-label="{{ ui.annex_fullscreen }}" title="{{ ui.annex_fullscreen }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="annex-off" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="annex-on" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+            <a class="annex-toolbar__download" href="/{{ annex.folder }}/anexos-tesis.pdf" download rel="nofollow" aria-label="{{ ui.annex_download }}, {{ annex.megabytes }} MB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/></svg></a>
         </div>
         <dialog class="annex-dialog" aria-labelledby="annex-index-title">
-            <button type="button" class="annex-dialog__close" aria-label="{{ ui.annex_close }}">&times;</button>
+            <button type="button" class="annex-dialog__close" aria-label="{{ ui.btn_close }}">&times;</button>
             <search class="annex-search">
                 <label for="annex-query">{{ ui.annex_search }}</label>
                 <input type="search" id="annex-query" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-describedby="annex-search-help" aria-controls="annex-results">
@@ -71,14 +66,14 @@
         <div lang="es">
             {% for town in annex.towns %}
             <h3>{{ town.name }} <span>{{ town.sheets | length }}</span></h3>
-            <ol>
+            <ol data-group="{{ town.name }}">
                 {% for sheet in town.sheets %}
                 <li><a href="#ficha-{{ sheet.code }}"><b>{{ sheet.code }}</b> <span>{{ sheet.street }}{% if sheet.name %} <i>{{ sheet.name }}</i>{% endif %}</span></a></li>
                 {% endfor %}
             </ol>
             {% endfor %}
             <h3>Informes de demanda energética <span>{{ annex.reports | length }}</span></h3>
-            <ol>
+            <ol data-group="Informes de demanda energética">
                 {% for report in annex.reports %}
                 <li><a href="#{{ report.id }}"><span>{{ report.title }}</span></a></li>
                 {% endfor %}
@@ -88,14 +83,14 @@
 
     <ol class="container annex-pages" lang="es">
         {% for spread in annex.spreads %}
-        <li{% if loop.first or loop.last %} class="annex-pages__single"{% endif %}>
+        <li{% if spread | length == 1 %} class="annex-pages__single"{% endif %}>
             {% for sheet in spread %}
-            <img id="{{ sheet.id or 'p-' ~ sheet.number }}" src="{{ get_url(path='anexo-tesis/' ~ sheet.file) }}" width="{{ annex.width }}" height="{{ annex.height }}" loading="lazy" decoding="async"
-                data-page="{{ sheet.number }}" data-label="{{ sheet.label }}"{% if sheet.blank %} data-blank alt=""{% else %} alt="{% if sheet.label %}{{ sheet.label }}, {% endif %}página {{ sheet.number }}"{% endif %}>
+            <img id="{{ sheet.id or 'p-' ~ sheet.number }}" src="/{{ annex.folder }}/{{ sheet.file }}" width="{{ annex.width }}" height="{{ annex.height }}" loading="lazy" decoding="async"
+                data-label="{{ sheet.label }}"{% if sheet.blank %} data-blank alt=""{% else %} alt="{% if sheet.label %}{{ sheet.label }}, {% endif %}página {{ sheet.number }}"{% endif %}>
             {% endfor %}
         </li>
         {% endfor %}
     </ol>
-    {% endif %}
 </section>
+{% endif %}
 {% endblock %}

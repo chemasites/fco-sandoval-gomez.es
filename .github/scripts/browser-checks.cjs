@@ -17,19 +17,22 @@ const server = http.createServer((req, res) => {
   res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
   if (fs.existsSync(file)) res.end(fs.readFileSync(file)); else { res.statusCode = 404; res.setHeader('Content-Type', 'text/html'); res.end(fs.readFileSync(path.join(root, '404.html'))); }
 });
+const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+
 async function checkAnnex(origin, context) {
   const url = origin + '/anexo-tesis/';
   const status = page => page.locator('.annex-status').textContent();
+  const turning = page => page.waitForFunction(() => document.querySelector('.annex-canvas').style.visibility === 'visible');
   const reads = (page, text) => page.waitForFunction(wanted => document.querySelector('.annex-status').textContent.includes(wanted), text);
 
   const wide = await (await context({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' })).newPage();
   let images = 0;
-  wide.on('request', request => { if (/anexo-tesis\/\d+\.webp/.test(request.url())) images++; });
+  wide.on('request', request => { if (/archivos\/\d+\.webp/.test(request.url())) images++; });
   await wide.goto(url, { waitUntil: 'networkidle' });
-  assert(images <= 8, `The annex loads only nearby pages, not ${images}`);
+  assert(images > 0 && images <= 8, `The annex loads only nearby pages, not ${images}`);
   assert(await wide.locator('.annex-side--left').isHidden(), 'The first page stands alone');
   await wide.locator('[data-action="next"]').click();
-  await wide.waitForFunction(() => document.querySelector('.annex-canvas').style.visibility === 'visible');
+  await turning(wide);
   await reads(wide, '2-3');
   await wide.waitForFunction(() => document.querySelector('.annex-canvas').style.visibility === 'hidden');
   assert.equal(new URL(wide.url()).hash, '#ficha-001');
@@ -58,7 +61,7 @@ async function checkAnnex(origin, context) {
   await wide.waitForFunction(() => document.querySelector('.annex-side img[src*="/zoom/"]'));
   await wide.keyboard.press('Escape');
   assert.equal(await wide.locator('.annex-viewer.is-zoomed').count(), 0);
-  assert.equal((await wide.request.head(url + 'anexos-tesis.pdf')).status(), 200);
+  assert.equal((await wide.request.head(origin + await wide.locator('.annex-download').getAttribute('href'))).status(), 200);
 
   // Phones are the main way in, so swipes run with and without motion.
   const handset = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true };
@@ -72,7 +75,6 @@ async function checkAnnex(origin, context) {
     }
     await touch('touchEnd');
   }
-  const turning = page => page.waitForFunction(() => document.querySelector('.annex-canvas').style.visibility === 'visible');
   const tall = await (await context({ ...handset, reducedMotion: 'no-preference' })).newPage();
   await tall.goto(url + '#p-43', { waitUntil: 'networkidle' });
   assert.match(await status(tall), /^Ficha 021 .*\b43\b/);
@@ -82,7 +84,7 @@ async function checkAnnex(origin, context) {
   await reads(tall, '45');
   await swipe(tall, 90, 320);
   await reads(tall, '44');
-  assert.equal(await tall.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  assert.equal(await overflows(tall), false);
   assert(await tall.locator('.annex-toolbar__download').isVisible(), 'The PDF is one tap away on a phone');
   await tall.setViewportSize({ width: 844, height: 390 });
   await reads(tall, '44-45');
@@ -98,7 +100,7 @@ async function checkAnnex(origin, context) {
   assert(await plain.locator('.annex-pages img').first().isVisible());
   assert.equal(await plain.locator('#ficha-042').count(), 1);
   assert(await plain.locator('.annex-download').isVisible());
-  assert.equal(await plain.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  assert.equal(await overflows(plain), false);
 }
 
 (async () => {
@@ -158,7 +160,7 @@ async function checkAnnex(origin, context) {
     const phone = await mobile.newPage();
     await phone.goto(origin, { waitUntil: 'networkidle' });
     assert.equal(await phone.locator('.articles-section .posts-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 1);
-    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await overflows(phone), false);
     assert(await phone.locator('.logo-photo').evaluate(el => el.naturalWidth === 88));
     assert(await phone.locator('.hero-background img').evaluate(el => el.currentSrc.includes('processed_images')));
     await phone.locator('.menu-toggle').click();
@@ -192,7 +194,7 @@ async function checkAnnex(origin, context) {
     const source = heading.locator('xpath=..').locator('.publicacion-card').first();
     assert((await source.locator('.category').textContent()).trim().length > 0, 'Each entry shows its source');
     assert.equal(await source.locator('h3 a').getAttribute('target'), '_blank');
-    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await overflows(phone), false);
     await page.goto(origin + '/publicaciones/page/2/');
     await page.waitForURL(url => url.pathname === '/publicaciones/');
 
@@ -232,19 +234,13 @@ async function checkAnnex(origin, context) {
       assert.equal(await page.locator('.search-toggle').getAttribute('aria-label'), locale === 'en' ? 'Toggle search' : 'Attiva ricerca');
     }
 
-    // Thesis annex: reached from a printed QR code, hidden from search engines, and
-    // a notice until its files are published.
-    await page.goto(origin + '/anexo-tesis/', { waitUntil: 'networkidle' });
-    assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
-    for (const list of ['sitemap.xml', 'search_index.es.js', 'atom.xml']) {
-      assert(!fs.readFileSync(path.join(root, list), 'utf8').includes('anexo-tesis'), `${list} must not list the annex`);
-    }
-    const published = fs.existsSync(path.join(root, 'anexo-tesis', '001.webp'));
+    // Thesis annex: a book, or a notice until its files are published.
+    const published = fs.existsSync(path.join(root, 'anexo-tesis', 'archivos'));
     if (published) await checkAnnex(origin, context);
     else {
       await phone.goto(origin + '/anexo-tesis/', { waitUntil: 'networkidle' });
-      assert(await phone.locator('.annex-header h1').isVisible());
-      assert(await phone.locator('.annex-notice').isVisible());
+      assert(await phone.locator('.page-header h1').isVisible());
+      assert(await phone.locator('.page-header .language-note').isVisible());
       assert.equal(await phone.locator('.annex-viewer, .annex-download').count(), 0);
     }
 

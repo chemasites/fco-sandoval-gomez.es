@@ -2,10 +2,10 @@
 
 # fco-sandoval-gomez.es
 
-Portfolio of Francisco Sandoval Gómez (architecture and heritage conservation), built with Zola 0.23.6 and Tera 2. Every push to `main` deploys to GitHub Pages (`.github/workflows/main.yml`).
+Portfolio of Francisco Sandoval Gómez (architecture and heritage conservation), built with Zola and Tera 2. Every push to `main` deploys to GitHub Pages (`.github/workflows/main.yml`).
 
 - Posts are written in Spanish only. Static pages and UI strings exist in Spanish, English and Italian.
-- `zola serve` previews at http://127.0.0.1:1111/. `public/` and `static/processed_images/` are generated: never edit them.
+- `zola serve` previews at http://127.0.0.1:1111/.
 - Before a push, run the checks in `.agnostic-ai/skills/verify-site.md`.
 
 Where things are:

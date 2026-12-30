@@ -51,7 +51,7 @@ Reflexiones y articulos de opinion sobre arquitectura y patrimonio.
 | Titulo           | El titulo del articulo                         | Si          |
 | Descripcion      | Resumen breve (1-2 frases)                     | Si          |
 | Fecha            | Formato AAAA-MM-DD. Dejar vacio = fecha de hoy | No          |
-| Categoria        | "Patrimonio" o "Reflexiones"                   | Si          |
+| Categoria        | Elige una opcion de la lista                   | Si          |
 | Imagen destacada | Arrastra una imagen al campo                   | No          |
 | Contenido        | El texto completo del articulo                 | No          |
 
@@ -64,7 +64,7 @@ Publicaciones academicas y trabajos de investigacion.
 | Titulo                 | Titulo de la investigacion                     | Si          |
 | Descripcion / Abstract | Resumen o abstract                             | Si          |
 | Fecha                  | Formato AAAA-MM-DD. Dejar vacio = fecha de hoy | No          |
-| Tipo de publicacion    | "Artículo", "Libro", "Capítulo de Libro", "Ponencia" o "Conferencia" | Si          |
+| Tipo de publicacion    | Elige una opcion de la lista                   | Si          |
 | Ano                    | Ano o rango (ej: "2025" o "2020-2024")         | Si          |
 | Coautores              | Nombres separados por coma                     | No          |
 | Enlace                 | URL de ResearchGate u otra publicacion         | No          |
@@ -78,7 +78,7 @@ Proyectos de arquitectura y conservacion.
 | Titulo           | Nombre del proyecto                                 | Si          |
 | Descripcion      | Descripcion breve                                   | Si          |
 | Fecha            | Formato AAAA-MM-DD. Dejar vacio = fecha de hoy      | No          |
-| Categoria        | "Rehabilitacion" o "Investigacion"                  | Si          |
+| Categoria        | Elige una opcion de la lista                        | Si          |
 | Ubicacion        | Ciudad y region (ej: "Caravaca de la Cruz, Murcia") | Si          |
 | Ano              | Ano o rango del proyecto                            | Si          |
 | Imagen destacada | Arrastra una imagen al campo                        | No          |

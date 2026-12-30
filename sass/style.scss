@@ -191,6 +191,11 @@ a {
     text-decoration: none;
 }
 
+// The attribute wins over any display a component sets.
+[hidden] {
+    display: none !important;
+}
+
 // Accessibility: Skip link for keyboard users
 .skip-link {
     position: absolute;
@@ -261,6 +266,15 @@ h3 { font-size: 1.5rem; }
     font-family: $font-mono;
     font-size: 0.8125rem;
     letter-spacing: 0;
+}
+
+// Out of sight, still there for screen readers.
+@mixin visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
 }
 
 // Container
@@ -2957,14 +2971,19 @@ dialog.lightbox {
 .annex {
     --annex-title: 4.5rem;
     --annex-desk: radial-gradient(120% 90% at 42% 20%, #e9e5dc, #d3cdc0 70%, #c3bcad);
+    --annex-paper: #f8f6f1;
     --annex-paper-edge: #c9c3b6;
     --annex-ground: rgb(40 36 28 / 34%);
+    // Page brightness. The sheet that turns reads it too.
+    --annex-dim: 1;
 }
 
 .theme-dark .annex {
     --annex-desk: radial-gradient(120% 90% at 42% 20%, #31373d, #1d2125 70%, #14171a);
-    --annex-paper-edge: #8f8a80;
+    --annex-paper: #c6c5c1;
+    --annex-paper-edge: #726e66;
     --annex-ground: rgb(0 0 0 / 60%);
+    --annex-dim: 0.92;
 }
 
 .annex-header {
@@ -2983,51 +3002,14 @@ dialog.lightbox {
 
 .annex-download {
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
     min-height: 44px;
     padding: 0 1rem;
-    background: var(--color-accent);
-    color: var(--color-bg);
     font-size: 0.9375rem;
-    font-weight: 500;
-    transition: background-color 0.2s;
 
     span {
         font-family: $font-mono;
         font-size: 0.75rem;
         opacity: 0.8;
-    }
-
-    &:hover {
-        background: var(--color-accent-light);
-    }
-}
-
-// Until the annex is published, the QR code leads to a short notice.
-.annex--notice {
-    padding: clamp(3rem, 6vw, 5rem) 0;
-
-    h1 {
-        font-size: clamp(2.5rem, 5vw + 0.5rem, 5.5rem);
-        line-height: 1.02;
-        letter-spacing: -0.03em;
-    }
-}
-
-.annex-notice {
-    margin-top: 2rem;
-    font-family: $font-serif;
-    font-size: 1.3125rem;
-
-    p {
-        max-width: $max-width-prose;
-        margin: 0 0 1.25rem;
-    }
-
-    strong {
-        font-weight: 500;
     }
 }
 
@@ -3041,46 +3023,21 @@ dialog.lightbox {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-
-    &[hidden] {
-        display: none;
-    }
-
-    &.is-full {
-        position: fixed;
-        inset: 0;
-        z-index: 1100;
-        width: 100%;
-        height: 100%;
-        min-height: 0;
-    }
-}
-
-.annex-full body {
-    overflow: hidden;
 }
 
 .annex-stage {
     position: relative;
     flex: 1;
     min-height: 0;
+    // Cut only at the sides, because a turning sheet rises above the stage. Safari 15 cuts all round.
     overflow: hidden;
+    overflow: clip visible;
     touch-action: pan-y;
     cursor: default;
 
-    // Clipped only at the sides: a turning sheet rises above the stage.
-    @supports (overflow-x: clip) {
-        overflow: visible;
-        overflow-x: clip;
-    }
-
-    .is-full &,
-    .is-zoomed & {
-        touch-action: none;
-    }
-
     .is-zoomed & {
         overflow: hidden;
+        touch-action: none;
         cursor: grab;
     }
 
@@ -3112,10 +3069,6 @@ dialog.lightbox {
     height: 100%;
     background: #fff;
 
-    &[hidden] {
-        display: none;
-    }
-
     // Shadow on the desk. It fades in when a side of the book first gets a page.
     &::before {
         content: '';
@@ -3142,7 +3095,7 @@ dialog.lightbox {
     }
 
     .theme-dark & img {
-        filter: brightness(0.92);
+        filter: brightness(var(--annex-dim));
     }
 }
 
@@ -3167,13 +3120,9 @@ dialog.lightbox {
     top: 1px;
     bottom: 1px;
     width: calc(var(--sheets) * 11px);
-    background: repeating-linear-gradient(to right, var(--annex-paper-edge) 0 1px, #f8f6f1 1px 2.5px);
+    background: repeating-linear-gradient(to right, var(--annex-paper-edge) 0 1px, var(--annex-paper) 1px 2.5px);
     box-shadow: 0 1.25rem 2.5rem -0.75rem var(--annex-ground);
     transition: width 0.3s;
-
-    .theme-dark & {
-        filter: brightness(0.8);
-    }
 
     .is-single & {
         width: calc(var(--sheets) * 8px);
@@ -3361,10 +3310,6 @@ dialog.lightbox {
     padding-top: 1.5rem;
     padding-bottom: 2rem;
 
-    &[hidden] {
-        display: none;
-    }
-
     h2 {
         margin: 0;
     }
@@ -3504,6 +3449,52 @@ dialog.lightbox {
     display: none;
 }
 
+// The book covers the window: by its button, or on a phone held sideways.
+@mixin annex-covers-window {
+    body {
+        overflow: hidden;
+    }
+
+    .site-header,
+    .annex-header,
+    .cta-section,
+    .site-footer {
+        visibility: hidden;
+    }
+
+    .annex-viewer {
+        position: fixed;
+        inset: 0;
+        z-index: 1100;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .annex-stage {
+        touch-action: none;
+    }
+}
+
+.annex-full {
+    @include annex-covers-window;
+}
+
+// Small screens, upright or on their side.
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    .annex-toolbar [data-action='index'] span {
+        @include visually-hidden;
+    }
+
+    .annex-dialog {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        height: 100dvh;
+        max-height: none;
+    }
+}
+
 @media (max-width: 700px) {
     .annex-js .annex {
         --annex-title: 0rem;
@@ -3511,13 +3502,9 @@ dialog.lightbox {
 
     // The book needs the height. Its title stays for screen readers, and the download moves to the toolbar.
     .annex-js .annex-header {
-        position: absolute;
-        width: 1px;
-        height: 1px;
+        @include visually-hidden;
         min-height: 0;
         padding: 0;
-        overflow: hidden;
-        clip-path: inset(50%);
     }
 
     .annex-js .annex-header .annex-download {
@@ -3528,7 +3515,7 @@ dialog.lightbox {
         display: inline-flex;
     }
 
-    .annex-viewer:not(.is-full) .annex-toolbar__full {
+    .annex-viewer:not(.is-full) [data-action='fullscreen'] {
         display: none;
     }
 
@@ -3538,14 +3525,6 @@ dialog.lightbox {
 
         button {
             padding: 0 0.375rem;
-        }
-
-        [data-action='index'] span {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
         }
     }
 
@@ -3557,14 +3536,6 @@ dialog.lightbox {
             margin: 0;
             font-size: 0.8125rem;
         }
-    }
-
-    .annex-dialog {
-        width: 100%;
-        max-width: none;
-        height: 100%;
-        height: 100dvh;
-        max-height: none;
     }
 
     .annex-search,
@@ -3595,36 +3566,16 @@ dialog.lightbox {
 // A phone on its side: the open book fills the screen, with the controls under both thumbs.
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
     .annex-js {
-        body {
-            overflow: hidden;
-        }
-
-        .site-header,
-        .annex-header,
-        .cta-section,
-        .site-footer {
-            visibility: hidden;
-        }
+        @include annex-covers-window;
 
         .annex-viewer {
-            position: fixed;
-            inset: 0;
-            z-index: 1100;
             display: grid;
             grid-template: repeat(4, 1fr) / 5rem 1fr 5rem;
-            width: 100%;
-            height: 100%;
-            min-height: 0;
-        }
-
-        .annex-viewer[hidden] {
-            display: none;
         }
     }
 
     .annex-stage {
         grid-area: 1 / 1 / -1 / -1;
-        touch-action: none;
     }
 
     .annex-toolbar {
@@ -3642,14 +3593,6 @@ dialog.lightbox {
         .annex-toolbar__download {
             display: inline-flex;
             background: var(--color-bg);
-        }
-
-        [data-action='index'] span {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
         }
 
         [data-action='index'] { grid-row: 1; }
@@ -3670,7 +3613,7 @@ dialog.lightbox {
         [data-action='next'] { grid-row: 4; }
     }
 
-    .annex-viewer:not(.has-fullscreen) .annex-toolbar__full {
+    .annex-viewer:not(.has-fullscreen) [data-action='fullscreen'] {
         display: none;
     }
 
@@ -3690,13 +3633,5 @@ dialog.lightbox {
 
     .is-zoomed .annex-status {
         opacity: 0;
-    }
-
-    .annex-dialog {
-        width: 100%;
-        max-width: none;
-        height: 100%;
-        height: 100dvh;
-        max-height: none;
     }
 }
