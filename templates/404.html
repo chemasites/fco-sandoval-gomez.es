@@ -2,7 +2,6 @@
 
 {% block title %}{{ config.extra.i18n[lang].error_title }} | Francisco Sandoval Gómez{% endblock %}
 {% block head %}
-<meta name="robots" content="noindex">
 {# GitHub Pages serves the root 404 for every locale. Open the localized fallback. #}
 {% if not page %}
 <script>

@@ -43,7 +43,7 @@
 <meta name="description" content="{{ meta_description }}">
 <meta name="author" content="{{ config.extra.author }}">
 {% set is_error_page = not (page or section) or (page and page.slug == "404") %}
-<meta name="robots" content="{% if is_error_page %}noindex, follow{% elif page and page.extra.noindex %}noindex, nofollow{% else %}index, follow, max-image-preview:large{% endif %}">
+<meta name="robots" content="{% if is_error_page %}noindex, follow{% elif page and page.extra.noindex %}noindex, nofollow, noarchive, nosnippet, noimageindex{% else %}index, follow, max-image-preview:large{% endif %}">
 <link rel="canonical" href="{{ current_url or config.base_url }}">
 
 {# Pagination can differ between languages. Advertise only known equivalents. #}

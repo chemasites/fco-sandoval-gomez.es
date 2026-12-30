@@ -1,0 +1,19 @@
+name: Add the thesis annex
+description: >-
+  Copy the annex files into the site. They live in a private repository because
+  this one is public, and search engines read files on GitHub too.
+inputs:
+  deploy-key:
+    description: Read-only key of the private repository
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4.2.2
+      with:
+        repository: Chemaclass/fco-sandoval-gomez-anexo
+        ssh-key: ${{ inputs.deploy-key }}
+        persist-credentials: false
+        path: .annex
+    - run: cp -R .annex/data .annex/static .
+      shell: bash

@@ -2,6 +2,9 @@
 on:
   push:
     branches: [main]
+  # The day the thesis annex becomes public (also in its step below), and two more in case GitHub is down.
+  schedule:
+    - cron: '5 5 19-21 1 *'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -42,6 +45,24 @@ jobs:
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v4
+
+      - name: Check whether the thesis annex is public yet
+        id: annex
+        run: |
+          from=2027-01-19  # Also in the schedule above.
+          today=$(TZ=Europe/Madrid date +%F)
+          # A mistyped date stops the deploy. It must never open the annex early.
+          for day in "$from" "$today"; do
+            [[ "$day" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Not a date: '$day'"; exit 1; }
+          done
+          if [[ "$today" < "$from" ]]; then public=false; else public=true; fi
+          echo "public=$public" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Add the thesis annex
+        if: steps.annex.outputs.public == 'true'
+        uses: ./.github/actions/thesis-annex
+        with:
+          deploy-key: ${{ secrets.ANNEX_DEPLOY_KEY }}
 
       - name: Install Zola
         uses: taiki-e/install-action@v2

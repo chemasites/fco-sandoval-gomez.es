@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse, unquote
+from urllib.robotparser import RobotFileParser
 import json
 import sys
 
@@ -67,4 +68,26 @@ for file, metadata in parsed.items():
         assert metadata.meta['og:title'] == metadata.headings[0].strip(), (file, 'generic sharing title')
         assert metadata.meta['twitter:title'] == metadata.meta['og:title'], (file, 'inconsistent sharing title')
         assert metadata.meta.get('description'), (file, 'missing description')
+# Pages that ask to stay out of search engines must not be offered to them elsewhere.
+listings = {name: (root / name).read_text() for name in ('sitemap.xml', 'atom.xml', 'search_index.es.js')}
+hidden = {
+    metadata.meta['og:url'] for file, metadata in parsed.items()
+    if file.name == 'index.html' and 'og:url' in metadata.meta and 'noindex' in metadata.meta['robots']
+}
+for url in hidden:
+    for name, text in listings.items():
+        assert not any(mark in text for mark in (f'<loc>{url}<', f'<id>{url}<', f'"{url}"')), (url, 'listed in', name)
+
+# The thesis annex. GitHub Pages cannot send a noindex header with a file, so robots.txt
+# is all that protects the PDF. This parser is an old and literal one, on purpose.
+robots = RobotFileParser()
+robots.parse((root / 'robots.txt').read_text().splitlines())
+for address in ('/anexo-tesis/', '/en/anexo-tesis/', '/it/anexo-tesis/'):
+    page = root / address.strip('/') / 'index.html'
+    assert parsed[page].meta['og:url'] in hidden, (address, 'needs noindex')
+    assert robots.can_fetch('Googlebot', address), (address, 'a blocked page cannot show its noindex')
+    assert not robots.can_fetch('GPTBot', address), (address, 'open to AI crawlers')
+for file in (root / 'anexo-tesis').rglob('*'):
+    address = '/' + file.relative_to(root).as_posix()
+    assert file.is_dir() or file.name == 'index.html' or not robots.can_fetch('Googlebot', address), (address, 'open to crawlers')
 print(f'Checked {len(parsed)} HTML files, JSON-LD, {checked} alternate links and article metadata.')

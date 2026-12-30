@@ -7,9 +7,10 @@ node_modules/
 .env
 .impeccable/
 
-# Thesis annex. This repository is public: remove these two lines only to publish it.
+# Thesis annex. It lives in a private repository: this one is public, and search engines read GitHub.
 /data/anexo-tesis.json
 /static/anexo-tesis/
+/.annex/
 
 # >>> agnostic-ai (managed) >>>
 # Generated paths. Edit specs, not this block. Run `agnostic-ai sync` to refresh.

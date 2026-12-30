@@ -2,10 +2,10 @@
 
 # fco-sandoval-gomez.es
 
-Portfolio of Francisco Sandoval Gómez (architecture and heritage conservation), built with Zola 0.23.6 and Tera 2. Every push to `main` deploys to GitHub Pages (`.github/workflows/main.yml`).
+Portfolio of Francisco Sandoval Gómez (architecture and heritage conservation), built with Zola and Tera 2. Every push to `main` deploys to GitHub Pages (`.github/workflows/main.yml`).
 
 - Posts are written in Spanish only. Static pages and UI strings exist in Spanish, English and Italian.
-- `zola serve` previews at http://127.0.0.1:1111/. `public/` and `static/processed_images/` are generated: never edit them.
+- `zola serve` previews at http://127.0.0.1:1111/.
 - Before a push, run the checks in `.agnostic-ai/skills/verify-site.md`.
 
 Where things are:
@@ -46,7 +46,9 @@ Spanish is served at `/`, English at `/en/`, Italian at `/it/`.
 - Issue forms create posts through `.github/workflows/crear-contenido.yml`.
 - Static pages (`_index`, `sobre-mi`, `contacto`, `legal`, `404`) and section `_index.md` files exist as `name.md`, `name.en.md` and `name.it.md`. Change all three in the same commit, translating by hand; a new static page needs all three.
 - EN/IT section pages list the Spanish posts, unsorted and unpaginated. Do not copy `sort_by` or `paginate_by` into them.
-- `/anexo-tesis/` is printed as a QR code in the author's thesis: never change or remove that URL. `noindex` and `static/robots.txt` hide it from search engines. `.github/scripts/build-thesis-annex.py` builds its files from the PDF; without them the page shows a notice. Those files are in `.gitignore` until the author publishes the annex: never force-add them.
+- `/anexo-tesis/` is printed as a QR code in the author's thesis: never change or remove that URL.
+- Never commit the annex files (`data/anexo-tesis.json`, `static/anexo-tesis/`), not even after they are published. They live in a private repository and the deploy adds them; see "Thesis annex" in `README.md`.
+- To hide a page from search engines, set `noindex = true` under `[extra]` and `in_search_index = false`. The robots tag and the sitemap follow.
 - UI strings live in `config.toml` under `[extra.i18n.es]`, `[extra.i18n.en]` and `[extra.i18n.it]`. Add every new key to all three.
 
 

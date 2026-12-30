@@ -1,0 +1,33 @@
+name: Agent config
+on:
+  pull_request:
+    paths: &paths
+      - .agnostic-ai/**
+      - agnostic-ai.yaml
+      - AGENTS.md
+      - CLAUDE.md
+      - .claude/rules/**
+      - .gitignore
+      - .worktreeinclude
+      - .github/workflows/agent-config.yml
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  agent-config:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the version the specs ask for
+        run: |
+          version=$(sed -n 's/^requires: ">=\(.*\)"$/\1/p' agnostic-ai.yaml)
+          npm install --global "agnostic-ai@$version"
+      - run: agnostic-ai lint --strict
+      - run: agnostic-ai sync
+      - name: Committed instruction files match the specs
+        run: git diff --exit-code && test -z "$(git status --porcelain)"

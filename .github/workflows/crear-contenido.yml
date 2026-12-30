@@ -185,6 +185,8 @@ jobs:
     needs: create-content
     if: needs.create-content.outputs.revision != ''
     uses: ./.github/workflows/main.yml
+    # The deploy reads the thesis annex with a key.
+    secrets: inherit
     with:
       revision: ${{ needs.create-content.outputs.revision }}
       content_path: ${{ needs.create-content.outputs.content_path }}
