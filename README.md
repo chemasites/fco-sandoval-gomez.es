@@ -39,9 +39,9 @@ Posts published before September 2026 keep `aliases` for their old `/en/` and
 `/anexo-tesis/` is a page-turning book, linked from a QR code printed in the
 thesis. Its files live in the private repository
 `Chemaclass/fco-sandoval-gomez-anexo`, never in this one: it is public, and
-search engines read GitHub. The deploy adds them from the day set in
-`.github/workflows/main.yml`, with the read-only key in the `ANNEX_DEPLOY_KEY`
-secret. Until then the page shows a notice.
+search engines read GitHub. The deploy adds them with the read-only key in the
+`ANNEX_DEPLOY_KEY` secret. Without them, as in a fresh clone, the page shows a
+notice.
 
 To see the book locally, or to prepare a new version of the PDF:
 
