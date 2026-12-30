@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /anexo-tesis/*.pdf$
+Disallow: /anexo-tesis/*.webp$
+Disallow: /anexo-tesis/search.json
 
 Sitemap: https://fco-sandoval-gomez.es/sitemap.xml

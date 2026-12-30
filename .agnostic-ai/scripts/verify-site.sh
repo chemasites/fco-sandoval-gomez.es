@@ -26,8 +26,8 @@ trap 'rm -rf "$tmp"' EXIT
 
 node_modules() { [ -d "$scripts/node_modules" ] || npm ci --prefix "$scripts"; }
 
-step "Content, frontmatter and links"
-zola check
+step "Content, frontmatter and internal links"
+zola check --skip-external-links
 step "Languages and UI strings"
 "$python" "$scripts/check-translations.py"
 step "Build"
@@ -51,5 +51,9 @@ if $browser; then
   if [ -z "${BROWSER_EXECUTABLE:-}" ] && [ -x "$chrome" ]; then export BROWSER_EXECUTABLE="$chrome"; fi
   node "$scripts/browser-checks.cjs" "$tmp/public"
 fi
+
+# Last, and only a warning: a page can be fine while the site it links to is down.
+step "External links"
+zola check > "$tmp/links.log" 2>&1 || { echo "WARNING: some external links failed, which does not block a push:"; grep 'Broken link' "$tmp/links.log" || cat "$tmp/links.log"; }
 
 echo "All checks passed"

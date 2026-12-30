@@ -12,4 +12,5 @@ Spanish is served at `/`, English at `/en/`, Italian at `/it/`.
 - Issue forms create posts through `.github/workflows/crear-contenido.yml`.
 - Static pages (`_index`, `sobre-mi`, `contacto`, `legal`, `404`) and section `_index.md` files exist as `name.md`, `name.en.md` and `name.it.md`. Change all three in the same commit, translating by hand; a new static page needs all three.
 - EN/IT section pages list the Spanish posts, unsorted and unpaginated. Do not copy `sort_by` or `paginate_by` into them.
+- `/anexo-tesis/` is printed as a QR code in the author's thesis: never change or remove that URL. `noindex` and `static/robots.txt` hide it from search engines. `.github/scripts/build-thesis-annex.py` builds its files from the PDF; without them the page shows a notice. Those files are in `.gitignore` until the author publishes the annex: never force-add them.
 - UI strings live in `config.toml` under `[extra.i18n.es]`, `[extra.i18n.en]` and `[extra.i18n.it]`. Add every new key to all three.

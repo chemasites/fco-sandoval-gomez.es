@@ -34,6 +34,19 @@ No workflow calls an AI or translation service. Translate static pages by hand.
 Posts published before September 2026 keep `aliases` for their old `/en/` and
 `/it/` URLs, so shared links still land on the Spanish post.
 
+### Thesis annex
+
+`/anexo-tesis/` is a page-turning book, linked from a QR code printed in the
+thesis. Rebuild its images, index and search data from the PDF with:
+
+```bash
+uv run .github/scripts/build-thesis-annex.py path/to/annex.pdf
+```
+
+Without `data/anexo-tesis.json` the page shows a "coming soon" notice. This
+repository is public, so committing those files publishes the annex. They stay in
+`.gitignore` until then.
+
 ### Checks
 
 Use Zola 0.23.6 to match CI. `.agnostic-ai/scripts/verify-site.sh` runs the

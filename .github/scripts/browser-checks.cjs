@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const root = path.resolve(process.argv[2] || 'public');
-const types = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon' };
+const types = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.pdf': 'application/pdf' };
 function asset(url) {
   let file = path.join(root, decodeURIComponent(new URL(url).pathname));
   if (!file.startsWith(root + path.sep)) file = path.join(root, 'index.html');
@@ -17,6 +17,90 @@ const server = http.createServer((req, res) => {
   res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
   if (fs.existsSync(file)) res.end(fs.readFileSync(file)); else { res.statusCode = 404; res.setHeader('Content-Type', 'text/html'); res.end(fs.readFileSync(path.join(root, '404.html'))); }
 });
+async function checkAnnex(origin, context) {
+  const url = origin + '/anexo-tesis/';
+  const status = page => page.locator('.annex-status').textContent();
+  const reads = (page, text) => page.waitForFunction(wanted => document.querySelector('.annex-status').textContent.includes(wanted), text);
+
+  const wide = await (await context({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' })).newPage();
+  let images = 0;
+  wide.on('request', request => { if (/anexo-tesis\/\d+\.webp/.test(request.url())) images++; });
+  await wide.goto(url, { waitUntil: 'networkidle' });
+  assert(images <= 8, `The annex loads only nearby pages, not ${images}`);
+  assert(await wide.locator('.annex-side--left').isHidden(), 'The first page stands alone');
+  await wide.locator('[data-action="next"]').click();
+  await wide.waitForFunction(() => document.querySelector('.annex-canvas').style.visibility === 'visible');
+  await reads(wide, '2-3');
+  await wide.waitForFunction(() => document.querySelector('.annex-canvas').style.visibility === 'hidden');
+  assert.equal(new URL(wide.url()).hash, '#ficha-001');
+  assert.equal(await wide.locator('.annex-side:visible').count(), 2);
+  const right = await wide.locator('.annex-side--right').boundingBox();
+  await wide.mouse.move(right.x + right.width - 20, right.y + right.height - 80);
+  await wide.mouse.down();
+  await wide.mouse.move(right.x - right.width * 0.6, right.y + right.height - 120, { steps: 12 });
+  await wide.mouse.up();
+  await reads(wide, '4-5');
+  await wide.keyboard.press('ArrowLeft');
+  await reads(wide, '2-3');
+
+  await wide.locator('[data-action="index"]').click();
+  await wide.locator('#annex-query').fill('gongora');
+  await wide.waitForFunction(() => document.querySelectorAll('.annex-results li').length === 1);
+  await wide.locator('#annex-query').fill('yeso');
+  await wide.waitForFunction(() => document.querySelectorAll('.annex-results li').length > 1);
+  await wide.locator('#annex-query').fill('soledad 12');
+  await wide.waitForFunction(() => document.querySelectorAll('.annex-results li').length === 1);
+  await wide.keyboard.press('Enter');
+  await wide.waitForFunction(() => !/\b(2-3)\b/.test(document.querySelector('.annex-status').textContent));
+  assert.match(await status(wide), /^Ficha \d{3} /);
+  assert.equal(await wide.locator('.annex-dialog').evaluate(el => el.open), false);
+  await wide.locator('[data-action="zoom"]').click();
+  await wide.waitForFunction(() => document.querySelector('.annex-side img[src*="/zoom/"]'));
+  await wide.keyboard.press('Escape');
+  assert.equal(await wide.locator('.annex-viewer.is-zoomed').count(), 0);
+  assert.equal((await wide.request.head(url + 'anexos-tesis.pdf')).status(), 200);
+
+  // Phones are the main way in, so swipes run with and without motion.
+  const handset = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true };
+  async function swipe(page, from, to) {
+    const session = await page.context().newCDPSession(page);
+    const touch = (type, x) => session.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: 420 }] });
+    await touch('touchStart', from);
+    for (let i = 1; i <= 8; i++) {
+      await touch('touchMove', from + (to - from) * i / 8);
+      await page.waitForTimeout(12);
+    }
+    await touch('touchEnd');
+  }
+  const turning = page => page.waitForFunction(() => document.querySelector('.annex-canvas').style.visibility === 'visible');
+  const tall = await (await context({ ...handset, reducedMotion: 'no-preference' })).newPage();
+  await tall.goto(url + '#p-43', { waitUntil: 'networkidle' });
+  assert.match(await status(tall), /^Ficha 021 .*\b43\b/);
+  await Promise.all([turning(tall), swipe(tall, 320, 90)]);
+  await reads(tall, 'Ficha 022');
+  await swipe(tall, 320, 90);
+  await reads(tall, '45');
+  await swipe(tall, 90, 320);
+  await reads(tall, '44');
+  assert.equal(await tall.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  assert(await tall.locator('.annex-toolbar__download').isVisible(), 'The PDF is one tap away on a phone');
+  await tall.setViewportSize({ width: 844, height: 390 });
+  await reads(tall, '44-45');
+
+  const still = await (await context({ ...handset, reducedMotion: 'reduce' })).newPage();
+  await still.goto(url, { waitUntil: 'networkidle' });
+  await swipe(still, 320, 90);
+  await reads(still, 'Ficha 001');
+
+  const plain = await (await context({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })).newPage();
+  await plain.goto(url, { waitUntil: 'networkidle' });
+  assert(await plain.locator('.annex-pages img').count() > 200, 'Every page is there without JavaScript');
+  assert(await plain.locator('.annex-pages img').first().isVisible());
+  assert.equal(await plain.locator('#ficha-042').count(), 1);
+  assert(await plain.locator('.annex-download').isVisible());
+  assert.equal(await plain.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+}
+
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -148,6 +232,22 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('.search-toggle').getAttribute('aria-label'), locale === 'en' ? 'Toggle search' : 'Attiva ricerca');
     }
 
+    // Thesis annex: reached from a printed QR code, hidden from search engines, and
+    // a notice until its files are published.
+    await page.goto(origin + '/anexo-tesis/', { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
+    for (const list of ['sitemap.xml', 'search_index.es.js', 'atom.xml']) {
+      assert(!fs.readFileSync(path.join(root, list), 'utf8').includes('anexo-tesis'), `${list} must not list the annex`);
+    }
+    const published = fs.existsSync(path.join(root, 'anexo-tesis', '001.webp'));
+    if (published) await checkAnnex(origin, context);
+    else {
+      await phone.goto(origin + '/anexo-tesis/', { waitUntil: 'networkidle' });
+      assert(await phone.locator('.annex-header h1').isVisible());
+      assert(await phone.locator('.annex-notice').isVisible());
+      assert.equal(await phone.locator('.annex-viewer, .annex-download').count(), 0);
+    }
+
     if (process.env.SCREENSHOT_DIR) {
       fs.mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
       await phone.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, 'mobile.png'), fullPage: true });
@@ -155,6 +255,6 @@ const server = http.createServer((req, res) => {
       await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, 'desktop-dark.png'), fullPage: true });
     }
     assert.deepEqual(errors, [], 'No uncaught browser errors');
-    console.log('Browser checks passed: search, dialogs, mobile, responsive images, no-JS images, loading failure, Spanish-only posts in EN/IT, retired post URLs and 404.');
+    console.log('Browser checks passed: search, dialogs, mobile, responsive images, no-JS images, loading failure, Spanish-only posts in EN/IT, retired post URLs, 404 and thesis annex (' + (published ? 'book' : 'notice only') + ').');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());
