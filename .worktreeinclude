@@ -4,15 +4,18 @@
 /.agents/skills/
 /.agnostic-ai/local/
 /.agnostic-ai/packs/
+/.claude/.agnostic-ai-permissions.json
 /.claude/agent-memory-local/
 /.claude/agents/
-/.claude/rules/
+/.claude/hooks/
+/.claude/launch.json
 /.claude/settings.json
 /.claude/settings.local.json
 /.claude/skills/
 /.codex/agents/
+/.codex/environments/
 /.codex/hooks.json
-/AGENTS.md
-/CLAUDE.md
+/.codex/hooks/
+/.codex/rules/
 /agnostic-ai.local.yaml
 # <<< agnostic-ai (managed) <<<

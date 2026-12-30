@@ -1,0 +1,14 @@
+permissions:
+  allow:
+    - shell(zola check:*)
+    - shell(zola build:*)
+    - shell(zola serve:*)
+    - shell(.agnostic-ai/scripts/verify-site.sh:*)
+    - shell(gh run list:*)
+    - shell(gh run watch:*)
+protected:
+  paths:
+    - public/**
+    - static/processed_images/**
+  decision: deny
+  reason: Zola generates these files. Edit content/, templates/, sass/ or static/ instead.

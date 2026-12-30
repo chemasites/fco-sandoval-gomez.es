@@ -1,0 +1,6 @@
+name: development
+dev-commands:
+  - name: Site
+    command: zola serve --port "${PORT:-1111}"
+    port: 1111
+    auto-port: true

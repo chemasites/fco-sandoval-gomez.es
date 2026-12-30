@@ -33,3 +33,17 @@ jobs:
         working-directory: .github/scripts
       - run: npm run test:browser -- ../../public
         working-directory: .github/scripts
+
+  agent-config:
+    runs-on: ubuntu-24.04
+    env:
+      AGNOSTIC_AI: agnostic-ai@0.107.0
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npx --yes "$AGNOSTIC_AI" lint --strict
+      - run: npx --yes "$AGNOSTIC_AI" sync
+      - name: Committed instruction files match the specs
+        run: git diff --exit-code && test -z "$(git status --porcelain)"

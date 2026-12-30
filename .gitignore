@@ -1,6 +1,5 @@
 .idea/
 .vscode/
-.claude/
 public/
 static/processed_images/
 node_modules/
@@ -16,9 +15,13 @@ node_modules/
 /.agnostic-ai/.sync-state
 /.agnostic-ai/local/
 /.agnostic-ai/packs/
+/.claude/.agnostic-ai-permissions.json
+/.claude/.agnostic-ai-permissions.json.bak
 /.claude/agent-memory-local/
 /.claude/agents/
-/.claude/rules/
+/.claude/hooks/
+/.claude/launch.json
+/.claude/launch.json.bak
 /.claude/scheduled_tasks.lock
 /.claude/scheduled_tasks.lock.bak
 /.claude/settings.json
@@ -28,11 +31,10 @@ node_modules/
 /.claude/skills/
 /.claude/worktrees/
 /.codex/agents/
+/.codex/environments/
 /.codex/hooks.json
 /.codex/hooks.json.bak
-/AGENTS.md
-/AGENTS.md.bak
-/CLAUDE.md
-/CLAUDE.md.bak
+/.codex/hooks/
+/.codex/rules/
 /agnostic-ai.local.yaml
 # <<< agnostic-ai (managed) <<<

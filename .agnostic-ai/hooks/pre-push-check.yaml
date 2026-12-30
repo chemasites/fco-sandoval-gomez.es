@@ -1,5 +1,6 @@
 name: pre-push-check
-description: Run `zola check` before any `git push`.
+description: Run the site checks before any `git push`.
 on: before-tool
-match: "shell"
-command: "input=$(cat); if printf '%s' \"$input\" | grep -q 'git push'; then zola check || { echo 'zola check failed: fix content before pushing' >&2; exit 2; }; fi; exit 0"
+match: shell
+command: '"$CLAUDE_PROJECT_DIR/.agnostic-ai/scripts/pre-push-check.sh"'
+timeout: 300

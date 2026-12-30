@@ -2,7 +2,6 @@
 name: templates-and-styles
 description: Tera template and SCSS conventions.
 globs: "templates/**/*.html,sass/**/*.scss"
-alwaysApply: false
 ---
 
 Templates:
@@ -17,6 +16,6 @@ Templates:
 
 Styles:
 
-- Everything lives in `sass/style.scss` (`compile_sass = true`). No inline styles.
-- HTML is minified and navigation uses view transitions: check visual changes under `zola serve`.
-- Find the root-cause rule first, including global selectors (`a:hover`, `*`). No surface patches.
+- Everything lives in `sass/style.scss` . Add no inline styles.
+- HTML is minified and navigation uses view transitions: avoid whitespace-dependent selectors, and check visual changes and page navigation under `zola serve`.
+- Fix the rule that wins the cascade, checking global selectors (`a:hover`, `*`) first. Do not layer overrides on top.

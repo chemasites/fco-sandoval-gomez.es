@@ -1,20 +1,34 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/Chemaclass/agnostic-ai/v0.91.0/docs/schemas/config.schema.json
-requires: ">=0.91.0"
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Chemaclass/agnostic-ai/v0.107.0/docs/schemas/config.schema.json
 version: 1
-
-sources:
-  agents: .agnostic-ai/agents
-  skills: .agnostic-ai/skills
-  rules: .agnostic-ai/rules
-  hooks: .agnostic-ai/hooks
-  mcps: .agnostic-ai/mcps
-  commands: .agnostic-ai/commands
+requires: ">=0.107.0"
 
 targets:
   - claude
   - codex
 
-on-unsupported: warn
+# Sync at session start, keeping hand edits to generated files.
+builtins: [autosync]
 
+models:
+  balanced: {claude: sonnet, codex: terra, effort: medium, description: for writing posts and fixing styles}
+
+on-unsupported: error
+
+outputs:
+  codex:
+    exec-policies-from-permissions: true
+    # A nested content/AGENTS.md would be a broken Zola page.
+    nested-glob-rules: false
+
+# Track the instruction files cloud agents read; ignore the other generated files.
 gitignore:
   enabled: true
+  commit: [instructions]
+
+coverage:
+  fail-on-notes: true
+  accept:
+    - target: codex
+      kind: agents
+      field: can
+      reason: Codex has no per-agent tool list; the agent bodies state the limits.

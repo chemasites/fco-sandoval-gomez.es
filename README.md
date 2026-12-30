@@ -36,7 +36,10 @@ Posts published before September 2026 keep `aliases` for their old `/en/` and
 
 ### Checks
 
-Use Zola 0.23.6 to match CI. From the repository root:
+Use Zola 0.23.6 to match CI. `.agnostic-ai/scripts/verify-site.sh` runs the
+checks below plus `zola check`, and the script tests only when `.github/scripts/`
+changed. Add `--browser` for the browser checks. To run them one by one from the
+repository root:
 
 ```bash
 npm ci --prefix .github/scripts
