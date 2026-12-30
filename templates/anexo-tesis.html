@@ -4,7 +4,9 @@
 
 {# The deploy adds the annex files from a private repository. Without them the page shows a notice. #}
 {% block head %}
-{% if load_data(path="data/anexo-tesis.json", required=false) %}
+{% set annex = load_data(path="data/anexo-tesis.json", required=false) %}
+{% if annex %}
+<link rel="preload" href="/{{ annex.folder }}/001.webp" as="image" type="image/webp" fetchpriority="high">
 {# Hide the plain list of pages while the book loads, and bring it back if the book never starts. #}
 <script>
     document.documentElement.classList.add('annex-js');

@@ -139,22 +139,30 @@ precision highp float;
 varying float vHeight;
 uniform float uWeight;
 void main() { gl_FragColor = vec4(uWeight * smoothstep(0., .05, vHeight)); }`;
-const GROUND_VERTEX = `
+const QUAD_VERTEX = `
 attribute vec2 a;
 varying vec2 vAt;
 void main() { vAt = a; gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
-const GROUND_FRAGMENT = `
+// Softens the shadow in a small texture. Doing it on the full canvas is too much for a cheap phone.
+const SOFTEN_FRAGMENT = `
 precision highp float;
 varying vec2 vAt;
 uniform sampler2D uShadow;
 uniform vec2 uTexel;
-uniform float uStrength;
 void main() {
     float sum = 0.;
     for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++)
         sum += texture2D(uShadow, vAt + vec2(float(x), float(y)) * uTexel * 1.5).r;
+    gl_FragColor = vec4(sum / 25.);
+}`;
+const GROUND_FRAGMENT = `
+precision highp float;
+varying vec2 vAt;
+uniform sampler2D uShadow;
+uniform float uStrength;
+void main() {
     float edges = smoothstep(0., .06, vAt.y) * smoothstep(0., .06, 1. - vAt.y);
-    float alpha = uStrength * smoothstep(0., 1., sum / 25.) * edges;
+    float alpha = uStrength * smoothstep(0., 1., texture2D(uShadow, vAt).r) * edges;
     gl_FragColor = vec4(vec3(.07, .075, .085) * alpha, alpha);
 }`;
 
@@ -162,16 +170,21 @@ function createRenderer() {
     const gl = canvas.getContext('webgl');
     if (!gl) return null;
 
-    function program(vertex, fragment) {
+    // Compiled together and checked afterwards, so the driver can work on all of them at once.
+    const [sheet, shadow, soften, ground] = [
+        [SHEET_VERTEX, SHEET_FRAGMENT], [SHADOW_VERTEX, SHADOW_FRAGMENT], [QUAD_VERTEX, SOFTEN_FRAGMENT], [QUAD_VERTEX, GROUND_FRAGMENT],
+    ].map(sources => {
         const built = gl.createProgram();
-        for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-            const shader = gl.createShader(type);
+        sources.forEach((source, i) => {
+            const shader = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
             gl.shaderSource(shader, source);
             gl.compileShader(shader);
             gl.attachShader(built, shader);
-        }
+        });
         gl.bindAttribLocation(built, 0, 'a');
         gl.linkProgram(built);
+        return built;
+    }).map(built => {
         if (!gl.getProgramParameter(built, gl.LINK_STATUS)) throw new Error('WebGL program: ' + gl.getProgramInfoLog(built));
         const uniforms = {};
         for (let i = gl.getProgramParameter(built, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
@@ -179,10 +192,7 @@ function createRenderer() {
             uniforms[name] = gl.getUniformLocation(built, name);
         }
         return { built, uniforms };
-    }
-    const sheet = program(SHEET_VERTEX, SHEET_FRAGMENT);
-    const shadow = program(SHADOW_VERTEX, SHADOW_FRAGMENT);
-    const ground = program(GROUND_VERTEX, GROUND_FRAGMENT);
+    });
 
     const COLUMNS = 48, ROWS = 20;
     const points = [], triangles = [];
@@ -201,6 +211,7 @@ function createRenderer() {
     gl.enableVertexAttribArray(0);
 
     const shadowMap = texture(), shadowDepth = gl.createRenderbuffer(), shadowTarget = gl.createFramebuffer();
+    const softMap = texture(), softTarget = gl.createFramebuffer();
     const size = { width: 0, height: 0, density: 1, shadowWidth: 1, shadowHeight: 1 };
 
     // A lamp above and slightly up-left of the reader, wide enough for soft edges.
@@ -227,6 +238,13 @@ function createRenderer() {
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     }
+    function fill(map) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, map);
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
 
     return {
         size,
@@ -239,12 +257,15 @@ function createRenderer() {
             canvas.height = Math.round(height * size.density);
             size.shadowWidth = Math.max(1, Math.round(width / 3));
             size.shadowHeight = Math.max(1, Math.round(height / 3));
-            gl.bindTexture(gl.TEXTURE_2D, shadowMap);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size.shadowWidth, size.shadowHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            for (const [map, target, scale] of [[shadowMap, shadowTarget, 1], [softMap, softTarget, 2]]) {
+                gl.bindTexture(gl.TEXTURE_2D, map);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, scale * size.shadowWidth, scale * size.shadowHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
+            }
             gl.bindRenderbuffer(gl.RENDERBUFFER, shadowDepth);
             gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size.shadowWidth, size.shadowHeight);
             gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
-            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowMap, 0);
             gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         },
@@ -273,19 +294,21 @@ function createRenderer() {
                 gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
             });
 
+            gl.disable(gl.DEPTH_TEST);
+            gl.disable(gl.BLEND);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, softTarget);
+            gl.viewport(0, 0, 2 * size.shadowWidth, 2 * size.shadowHeight);
+            gl.useProgram(soften.built);
+            gl.uniform2f(soften.uniforms.uTexel, 1 / size.shadowWidth, 1 / size.shadowHeight);
+            fill(shadowMap);
+
             this.clear();
             gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.enable(gl.BLEND);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            gl.disable(gl.DEPTH_TEST);
             gl.useProgram(ground.built);
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, shadowMap);
-            gl.uniform1i(ground.uniforms.uShadow, 0);
-            gl.uniform2f(ground.uniforms.uTexel, 1 / size.shadowWidth, 1 / size.shadowHeight);
             gl.uniform1f(ground.uniforms.uStrength, 0.8);
-            gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-            gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            fill(softMap);
 
             gl.enable(gl.DEPTH_TEST);
             gl.useProgram(sheet.built);
@@ -304,9 +327,15 @@ function createRenderer() {
     };
 }
 
-let renderer = null;
+// Undefined until it starts, null where there is no WebGL.
+let renderer;
 function startRenderer() {
+    if (renderer !== undefined || reducedMotion.matches) return;
+    renderer = null;
     try { renderer = createRenderer(); } catch (error) { console.warn(error); }
+    if (!renderer) return;
+    renderer.resize(view.stageWidth, view.stageHeight + 2 * view.bleed);
+    keepNear();
 }
 
 // ---------------------------------------------------- Images and their textures
@@ -474,16 +503,17 @@ function showStop() {
 }
 
 // Load the neighbours, prepare their textures while idle, and forget the far ones.
+const idle = run => window.requestIdleCallback ? requestIdleCallback(run, { timeout: 400 }) : setTimeout(run, 80);
 let warming = 0;
 function keepNear() {
     const { order } = stops[at];
     const near = by => spreads[order + by] ? both(spreads[order + by]) : [];
-    const around = [0, 1, -1, 2].flatMap(near);
+    // A tall screen stops twice at each spread, so one spread ahead is far enough.
+    const around = (single ? [0, 1, -1] : [0, 1, -1, 2]).flatMap(near);
     around.forEach(imageOf);
     for (const page of images.keys()) if (!around.includes(page)) images.delete(page);
     const ticket = ++warming;
     const next = [0, 1, -1].flatMap(near);
-    const idle = window.requestIdleCallback || (run => setTimeout(run, 80));
     const warm = () => {
         if (ticket !== warming || turn || !renderer || reducedMotion.matches) return;
         const page = next.shift();
@@ -513,6 +543,8 @@ function beginTurn(to, lead) {
     const [lifted, other] = dir > 0 ? ['right', 'left'] : ['left', 'right'];
     turn = { to, dir, slide, lead, a: now[lifted], b: next[other], p: 0, speed: 0, mode: 'peek', goal: 0, offsets: [offsetOf(now), offsetOf(next)], dim: Number(getComputedStyle(viewer).getPropertyValue('--annex-dim')) };
     if (!slide) canvas.style.visibility = 'visible';
+    // A layer of its own while it moves. Kept on, it would blur the zoomed text.
+    book.style.willChange = 'transform';
     drawTurn();
     if (!slide) placeSide(lifted, next[lifted]);
     run();
@@ -544,6 +576,7 @@ function release(commit) {
     turn.launch = clamp(turn.speed * turn.duration, commit ? 0 : -3 * left, commit ? 3 * left : 0);
     turn.clock = 0;
     if (commit && !turn.slide) rustle();
+    run();
 }
 
 let frame = 0, before = 0;
@@ -568,6 +601,12 @@ function tick(now) {
         turn.p += (turn.goal - turn.p) * (1 - Math.exp(-elapsed / (turn.mode === 'drag' ? 38 : 130)));
         if (turn.mode === 'peek' && turn.goal === 0 && turn.p < 0.002) return finishTurn();
         if (elapsed) turn.speed = mix(turn.speed, (turn.p - previous) / elapsed, 0.4);
+        // Held still: whatever moves the goal calls run() again.
+        if (Math.abs(turn.goal - turn.p) < 1e-4) {
+            turn.p = turn.goal;
+            turn.speed = 0;
+            return drawTurn();
+        }
     }
     drawTurn();
     frame = requestAnimationFrame(tick);
@@ -592,6 +631,7 @@ function finishTurn() {
 
 function hideCanvas() {
     canvas.style.visibility = 'hidden';
+    book.style.willChange = '';
     renderer?.clear();
 }
 
@@ -611,8 +651,11 @@ function letGo() {
 }
 
 let request = 0;
+// The page the book is waiting for, while its images load.
+let awaited = null;
 async function go(to) {
     if (!stops[to]) return;
+    startRenderer();
     if (turn?.mode === 'settle') {
         // The sheet in the air speeds up, and this is where the book goes next.
         queued = to === landing() ? null : to;
@@ -624,16 +667,18 @@ async function go(to) {
         return release(true);
     }
     dropTurn();
+    const ticket = ++request;
+    awaited = to === at || isReady(to) ? null : mainPage(stops[to]);
+    viewer.classList.toggle('is-loading', Boolean(awaited));
     if (to === at) return;
-    const ticket = ++request, goal = mainPage(stops[to]);
     resetZoom();
-    viewer.classList.toggle('is-loading', !isReady(to));
-    if (!isReady(to)) {
+    if (awaited) {
         await Promise.allSettled(needed(to).map(page => imageOf(page).loaded));
         if (ticket !== request) return;
-        viewer.classList.remove('is-loading');
         // The phone may have been turned meanwhile, which changes the stops.
-        to = stopOf(goal);
+        to = stopOf(awaited);
+        awaited = null;
+        viewer.classList.remove('is-loading');
         if (turn?.mode === 'peek') dropTurn();
         if (turn || to === at) return;
     }
@@ -647,9 +692,10 @@ async function go(to) {
     remember();
     if (!reducedMotion.matches) book.animate([{ opacity: 0.2 }, { opacity: 1 }], 180);
 }
-// Steps asked for during a turn add up, so three quick taps move three stops.
+// Steps asked for during a turn, or while pages load, add up: three quick taps move three stops.
 function step(by) {
-    go(clamp((queued ?? landing()) + by, 0, stops.length - 1));
+    const from = queued ?? (awaited ? stopOf(awaited) : landing());
+    go(clamp(from + by, 0, stops.length - 1));
 }
 
 function pageFromHash(hash = location.hash) {
@@ -728,7 +774,7 @@ const leadFrom = t => clamp((t - 0.5) * 1.1, -0.5, 0.5);
 function startDrag(point) {
     const spot = onPage(gesture.origin);
     const dx = point.x - gesture.origin.x;
-    if (!spot || turn?.mode === 'settle') return false;
+    if (!spot || awaited || turn?.mode === 'settle') return false;
     // On one page a swipe says where to go. On two, the side that is held does.
     const dir = single ? -Math.sign(dx) : spot.x >= 0 ? 1 : -1;
     const to = at + dir;
@@ -757,10 +803,12 @@ function drag(point) {
         if ((heldAt(middle) - target) * turn.dir > 0) low = middle; else high = middle;
     }
     turn.goal = clamp(low, 0, 0.995);
+    run();
 }
 
 stage.addEventListener('pointerdown', event => {
     if (event.button) return;
+    startRenderer();
     const point = local(event);
     pointers.set(event.pointerId, point);
     if (pointers.size === 2) {
@@ -853,10 +901,13 @@ function peek(point) {
     viewer.classList.add('is-edge');
     if (!turn) beginTurn(at + dir, spot.t > 0.5 ? 0.5 : -0.5);
     turn.goal = 0.085;
+    run();
 }
 function endPeek() {
     viewer.classList.remove('is-edge');
-    if (turn?.mode === 'peek') turn.goal = 0;
+    if (turn?.mode !== 'peek') return;
+    turn.goal = 0;
+    run();
 }
 
 let swiped = 0, swipeTimer = 0;
@@ -1066,8 +1117,8 @@ canvas.addEventListener('webglcontextlost', event => {
     canvas.style.visibility = 'hidden';
 });
 canvas.addEventListener('webglcontextrestored', () => {
+    renderer = undefined;
     startRenderer();
-    renderer?.resize(view.stageWidth, view.stageHeight + 2 * view.bleed);
 });
 
 // ------------------------------------------------------------------------ Start
@@ -1075,7 +1126,6 @@ viewer.classList.toggle('has-fullscreen', Boolean(document.fullscreenEnabled));
 const linked = pageFromHash();
 viewer.hidden = false;
 try {
-    startRenderer();
     layout();
 } catch (error) {
     // Better the plain list of pages than an empty desk.
@@ -1085,12 +1135,15 @@ try {
 }
 dialog.append(index);
 new ResizeObserver(layout).observe(stage);
+idle(startRenderer);
+reducedMotion.addEventListener('change', startRenderer);
 
 // A closed book lifts its corner once, as an invitation.
 if (!linked) setTimeout(() => {
     if (turn || at || zoom.scale > 1 || pointers.size || dialog.open || !canTurn(1)) return;
     beginTurn(1, 0.5);
     turn.goal = 0.16;
+    run();
     setTimeout(endPeek, 750);
 }, 1300);
 })();

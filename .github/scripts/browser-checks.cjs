@@ -89,6 +89,12 @@ async function checkAnnex(origin, context) {
   await tall.setViewportSize({ width: 844, height: 390 });
   await reads(tall, '44-45');
 
+  // Swipes made while a sheet lands, or while pages load, must all count.
+  const quick = await (await context({ ...handset, reducedMotion: 'no-preference' })).newPage();
+  await quick.goto(url, { waitUntil: 'networkidle' });
+  for (let i = 0; i < 4; i++) await swipe(quick, 320, 90);
+  await quick.waitForFunction(() => /\b5\b/.test(document.querySelector('.annex-status').textContent));
+
   const still = await (await context({ ...handset, reducedMotion: 'reduce' })).newPage();
   await still.goto(url, { waitUntil: 'networkidle' });
   await swipe(still, 320, 90);
