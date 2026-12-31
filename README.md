@@ -70,8 +70,14 @@ Whoever has the password can publish posts and read the drafts, but cannot chang
 the code or the thesis annex: a rule in the annex repository closes its `main` to
 direct pushes. Keep that rule. To take the access back, delete both tokens in GitHub.
 
-Create the tokens for a year: GitHub sends an email before they expire. After
-changing any of the three secrets, run the "Build and deploy GH Pages" workflow.
+`.github/scripts/author-access.js` changes any of the three without showing it,
+publishes the page again and checks it. The `rotate-author-access` skill says what to
+do in each case. The tokens last a year, and GitHub sends an email before they expire.
+
+```bash
+node .github/scripts/author-access.js password         # five random words
+node .github/scripts/author-access.js password custom  # one of your own
+```
 
 `static/js/vendor/prosemirror.js` is the text editor library. `npm run vendor` in
 `.github/scripts` builds it again.

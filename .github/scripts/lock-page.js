@@ -2,7 +2,7 @@
 // Usage: node lock-page.js [public]
 const fs = require('fs');
 const path = require('path');
-const { createCipheriv, pbkdf2Sync, randomBytes } = require('crypto');
+const { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } = require('crypto');
 
 const SLOT = 'SEALED_PAGE';
 const KEYS = ['AUTHOR_DRAFTS_TOKEN', 'AUTHOR_ISSUES_TOKEN'];
@@ -26,6 +26,17 @@ function sealPage(html, door, key) {
   return fill(door, SLOT, [ITERATIONS, ...[SALT, iv, sealed].map(part => part.toString('base64url'))].join('.'));
 }
 
+// What a password opens in a sealed page, or null. The browser does it in clave.js.
+function openPage(html, password) {
+  const [, , iv, sealed] = /data-sealed="?([^" >]+)/.exec(html)[1].split('.').map(part => Buffer.from(part, 'base64url'));
+  const decipher = createDecipheriv('aes-256-gcm', deriveKey(password), iv).setAuthTag(sealed.subarray(-16));
+  try {
+    return decipher.update(sealed.subarray(0, -16), undefined, 'utf8') + decipher.final('utf8');
+  } catch {
+    return null;
+  }
+}
+
 // Without the password or a key the page would be open or useless, so it is left out. The rest of the site goes on.
 function lockPage(root, secrets) {
   const page = path.join(root, 'escribir', 'index.html');
@@ -45,4 +56,4 @@ if (require.main === module) {
   console.log(lacking.length ? `::warning::The author's page is left out of the site. Missing: ${lacking.join(', ')}` : 'The author\'s page is sealed.');
 }
 
-module.exports = { deriveKey, sealPage, lockPage };
+module.exports = { deriveKey, sealPage, openPage, lockPage };
