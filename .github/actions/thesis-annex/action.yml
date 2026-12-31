@@ -3,8 +3,8 @@ description: >-
   Copy the annex files into the site. They live in a private repository because
   this one is public, and search engines read files on GitHub too.
 inputs:
-  deploy-key:
-    description: Read-only key of the private repository
+  token:
+    description: Token that can read the private repository
     required: true
 runs:
   using: composite
@@ -12,7 +12,7 @@ runs:
     - uses: actions/checkout@v4.2.2
       with:
         repository: Chemaclass/fco-sandoval-gomez-anexo
-        ssh-key: ${{ inputs.deploy-key }}
+        token: ${{ inputs.token }}
         persist-credentials: false
         path: .annex
     # Only these: the author's page can write in that repository.

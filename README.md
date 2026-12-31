@@ -81,9 +81,9 @@ changing any of the three secrets, run the "Build and deploy GH Pages" workflow.
 `/anexo-tesis/` is a page-turning book, linked from a QR code printed in the
 thesis. Its files live in the private repository
 `Chemaclass/fco-sandoval-gomez-anexo`, never in this one: it is public, and
-search engines read GitHub. The deploy adds them with the read-only key in the
-`ANNEX_DEPLOY_KEY` secret. Without them, as in a fresh clone, the page shows a
-notice.
+search engines read GitHub. The deploy adds them with `AUTHOR_DRAFTS_TOKEN`, so
+it fails if that token expires (see "The author's page"). Without the files, as in
+a fresh clone, the page shows a notice.
 
 To see the book locally, or to prepare a new version of the PDF:
 

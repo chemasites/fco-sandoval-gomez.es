@@ -46,7 +46,7 @@ jobs:
       - name: Add the thesis annex
         uses: ./.github/actions/thesis-annex
         with:
-          deploy-key: ${{ secrets.ANNEX_DEPLOY_KEY }}
+          token: ${{ secrets.AUTHOR_DRAFTS_TOKEN }}
 
       - name: Install Zola
         uses: taiki-e/install-action@v2
