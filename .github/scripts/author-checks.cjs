@@ -72,7 +72,14 @@ const shots = process.env.SCREENSHOT_DIR;
       await desktop.locator('.desk-photo img').click();
       await desktop.locator('.desk-photo').getByRole('button', { name: 'A la izquierda del texto' }).click();
       assert.equal(await desktop.locator('.desk-body .media-left p').textContent(), 'Este texto va al lado de la foto.');
-      await desktop.locator('[data-field="category"]').selectOption('Patrimonio');
+      const category = desktop.locator('[data-field="category"]');
+      if (await desktop.evaluate(() => CSS.supports('appearance', 'base-select'))) {
+        await category.click();
+        await desktop.locator('option', { hasText: 'Patrimonio' }).click();
+      } else {
+        await category.selectOption('Patrimonio');
+      }
+      assert.equal(await category.inputValue(), 'Patrimonio');
       await desktop.locator('.desk-cover .article-hero img').evaluate(image => image.decode());
       await saved(desktop);
       await picture(desktop, 'write');
@@ -121,7 +128,7 @@ const shots = process.env.SCREENSHOT_DIR;
       await body(desktop).locator('p').first().click({ position: { x: 1, y: 8 } });
       await desktop.keyboard.type('Corregido. ');
       await saved(desktop);
-      assert.match(await desktop.locator('.desk-publish').textContent(), /Publicar cambios/);
+      assert.match(await desktop.locator('.desk-publish').textContent(), /Publicar\scambios/);
       await desktop.locator('.desk-publish').click();
       await demo.settled();
       await says(desktop, 'Publicado.');
@@ -182,7 +189,7 @@ const shots = process.env.SCREENSHOT_DIR;
       await says(desktop, 'Tarda unos 2 minutos');
       github.wait = 0;
       await demo.settled();
-      await desktop.waitForFunction(() => /Publicar cambios/.test(document.querySelector('.desk-publish').textContent));
+      await desktop.waitForFunction(() => /Publicar\scambios/.test(document.querySelector('.desk-publish').textContent));
       assert.equal(github.issues.length, before + 1, 'one text, one publication');
       await saved(desktop);
       await visit(desktop);
@@ -260,6 +267,16 @@ const shots = process.env.SCREENSHOT_DIR;
       github.wait = 0;
       assert.equal(await desktop.inputValue('.desk-title'), 'El que quiere');
       await saved(desktop);
+    });
+
+    await check('starts a new text empty, whatever was open before', async () => {
+      await visit(desktop, '#articulos-2026-02-01-san-miniato-al-monte-una-maravilla-no-tan-visitada-en-florencia');
+      await desktop.locator('.desk-cover .article-hero').waitFor();
+      await desktop.evaluate(() => { location.hash = 'nuevo-articulo'; });
+      await desktop.waitForFunction(() => document.querySelector('.desk-title').value === '');
+      assert.equal(await desktop.locator('.desk-cover .article-hero').isVisible(), false, 'the cover of the other text stays behind');
+      assert.equal((await body(desktop).textContent()).trim(), '');
+      for (const field of await desktop.locator('.desk-sheet [data-field]').all()) assert.equal(await field.inputValue(), '');
     });
 
     await check('says when a photo never arrived, and does not publish without it', async () => {

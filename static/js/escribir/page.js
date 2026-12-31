@@ -225,7 +225,7 @@ function drawTools() {
 let shownCover;
 async function drawCover() {
     const chosen = open.fields.image;
-    const image = chosen || ('content' in open.fields ? editor.photosIn()[0] : '');
+    const image = chosen || (open.fields.content && editor.photosIn()[0]) || '';
     find('.desk-uncover').hidden = !chosen;
     find('.desk-cover .desk-pick span').textContent = chosen ? 'Cambiar portada' : image ? 'Elegir otra portada' : 'Añadir foto de portada';
     find('.desk-cover-note').textContent = chosen ? '' : image ? 'La portada es la primera foto del texto.' : 'Si no añades una, se usará la primera foto del texto.';
@@ -250,7 +250,7 @@ function drawActions() {
     const publish = find('.desk-publish');
     publish.disabled = waiting || isUntouched(open);
     publish.textContent = waiting ? (open.sent?.action === 'withdraw' && !sending.has(open.id) ? 'Quitando…' : 'Publicando…') : isUntouched(open) ? 'Publicado' : 'Publicar';
-    if (publish.textContent === 'Publicar' && isLive(open)) publish.append(element('span', '', ' cambios'));
+    if (publish.textContent === 'Publicar' && isLive(open)) publish.append(element('span', '', '\u00a0cambios'));
     find('.desk-withdraw').hidden = !isLive(open) || waiting;
     const discard = find('.desk-discard');
     discard.hidden = !desk.entries.has(open.id) || waiting;
