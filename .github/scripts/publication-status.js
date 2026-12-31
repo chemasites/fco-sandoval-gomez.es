@@ -1,6 +1,7 @@
 const HOW_TO_EDIT = 'Edita este formulario (menú **···** arriba a la derecha, **Edit**) y guarda: se vuelve a intentar solo. No abras otro formulario.';
 
-// The author's page reads the mark, not the words.
+// The author's page reads the mark, the reason in the first line of an `error` and the link of a `publicado`: `answer` in
+// static/js/escribir/texts.js.
 const mark = state => `\n\n<!-- estado: ${state} -->`;
 
 function receivedStatus({ edited }) {

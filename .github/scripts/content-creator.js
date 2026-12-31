@@ -57,9 +57,8 @@ function tomlString(value) {
 
 const CONTENT_DIRS = ['articulos', 'investigacion', 'trabajos', 'publicaciones'];
 
-function frontMatter(text) {
-  return /^\+\+\+\n([\s\S]*?)\n\+\+\+/.exec(text)?.[1] ?? '';
-}
+const POST = /^\+\+\+\n([\s\S]*?)\n\+\+\+\n?([\s\S]*)$/;
+const frontMatter = text => POST.exec(text)?.[1] ?? '';
 
 function findIssueFile(issueNumber, fs = require('fs'), root = 'content') {
   const marker = new RegExp(`^source_issue = ${issueNumber}$`, 'm');
@@ -76,9 +75,8 @@ function findIssueFile(issueNumber, fs = require('fs'), root = 'content') {
 }
 
 // The author's page names the post an issue is about, so posts that no form made can be corrected too.
-function namedFile(body) {
-  return /^<!-- archivo: ((?:articulos|investigacion|trabajos|publicaciones)\/\d{4}-\d{2}-\d{2}-[\w-]+\.md) /.exec(body || '')?.[1] ?? null;
-}
+const NAMED_FILE = new RegExp(`^<!-- archivo: ((?:${CONTENT_DIRS.join('|')})/\\d{4}-\\d{2}-\\d{2}-[\\w-]+\\.md) `);
+const namedFile = body => NAMED_FILE.exec(body || '')?.[1] ?? null;
 
 const isWithdrawal = body => /^<!-- archivo: .* -->\s+Retirado de la web\.\s*$/.test(body || '');
 
@@ -89,25 +87,25 @@ function findPost({ issueNumber, file }, fs, root) {
 
 const ENTRY = /^(\w+)[ \t]*=[ \t]*(?:\[(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|[^\]"'#])*\]|.*)$/gm;
 function readParts(text) {
-  const [, front, body] = /^\+\+\+\n([\s\S]*?)\n\+\+\+\n?([\s\S]*)$/.exec(text);
+  const [, front, body] = POST.exec(text);
   const links = /^\[\[[\s\S]*/m.exec(front)?.[0] ?? '';
   const [top, extra = ''] = front.slice(0, front.length - links.length).split(/^\[extra\]$/m);
   const entries = part => [...part.matchAll(ENTRY)].map(([raw, key]) => [key, raw]);
   return { top: entries(top), extra: entries(extra), links, body };
 }
+const writeEntries = entries => entries.map(([, raw]) => `${raw}\n`).join('');
+const writePost = (top, extra, links, body) => `+++\n${top}[extra]\n${extra}${links && `\n${links.trim()}\n`}+++\n${body}`;
 
-const FORM_KEYS = ['title', 'description', 'date', 'draft', 'source_issue', 'category', 'image', 'location', 'year', 'original_title', 'coauthors', 'source', 'url'];
-
-// The form rewrites what it knows. The rest of the post (aliases, a video, the name of a link) stays as it was.
-function keepUnknown(before, after, contentType) {
+// The form rewrites what it knows: what it has written now, and what it may leave empty (`optional`), which takes it off the
+// post. The rest (aliases, a video, the name of a link) stays as it was.
+function keepUnknown(before, { content, optional = [] }) {
   const old = readParts(before);
-  const now = readParts(after);
-  const written = part => now[part].map(([, raw]) => `${raw}\n`).join('');
-  const kept = part => old[part].filter(([key]) => !FORM_KEYS.includes(key)).map(([, raw]) => `${raw}\n`).join('');
+  const now = readParts(content);
+  const known = new Set(['draft', ...optional, ...[...now.top, ...now.extra].map(([key]) => key)]);
+  const kept = part => writeEntries(old[part].filter(([key]) => !known.has(key)));
   const url = links => /^url = .*$/m.exec(links)?.[0];
-  const links = contentType !== 'investigacion' || url(old.links) === url(now.links) ? old.links : now.links;
-  const body = ['articulos', 'trabajos'].includes(contentType) ? now.body : old.body;
-  return `+++\n${written('top')}\n${kept('top')}[extra]\n${written('extra')}${kept('extra')}${links && `\n${links.trim()}\n`}+++\n${body}`;
+  const links = known.has('links') && url(old.links) !== url(now.links) ? now.links : old.links;
+  return writePost(`${writeEntries(now.top)}\n${kept('top')}`, writeEntries(now.extra) + kept('extra'), links, now.body || old.body);
 }
 
 // Address of a post. Zola drops the date that starts its file name.
@@ -121,14 +119,14 @@ function saveContent(result, fs = require('fs'), root = 'content') {
     if (path.basename(path.dirname(existing)) !== result.contentType) {
       throw new Error(`Issue #${result.issueNumber} already owns ${existing}, which is not in ${result.contentType}.`);
     }
-    const content = keepUnknown(fs.readFileSync(existing, 'utf8'), result.content, result.contentType);
+    const content = keepUnknown(fs.readFileSync(existing, 'utf8'), result);
     fs.writeFileSync(existing, content);
     return { ...result, filename: existing, content, updated: true };
   }
   if (result.published) {
     throw new FormError('Este contenido se publicó antes de que el formulario permitiera editar, o su archivo se borró. Edita el archivo en la carpeta content/ (ver GUIA.md).');
   }
-  const filename = result.file ? path.join(root, result.file) : result.filename;
+  const filename = path.join(root, result.file ?? path.relative('content', result.filename));
   try {
     fs.writeFileSync(filename, result.content, { flag: 'wx' });
   } catch (error) {
@@ -146,9 +144,8 @@ function withdrawContent(body, issueNumber, fs = require('fs'), root = 'content'
   if (!existing) throw new FormError('No encuentro en la web el texto que quieres retirar.');
   const text = fs.readFileSync(existing, 'utf8');
   const { top, extra, links, body: article } = readParts(text);
-  const front = [...top.filter(([key]) => key !== 'draft').map(([, raw]) => raw), 'draft = true'].join('\n');
-  const rest = [`source_issue = ${issueNumber}`, ...extra.filter(([key]) => key !== 'source_issue').map(([, raw]) => raw)].join('\n');
-  fs.writeFileSync(existing, `+++\n${front}\n\n[extra]\n${rest}\n${links && `\n${links.trim()}\n`}+++\n${article}`);
+  const without = (entries, name) => writeEntries(entries.filter(([key]) => key !== name));
+  fs.writeFileSync(existing, writePost(`${without(top, 'draft')}draft = true\n\n`, `source_issue = ${issueNumber}\n${without(extra, 'source_issue')}`, links, article));
   return existing;
 }
 
@@ -239,19 +236,9 @@ function generateInvestigacion(data, date) {
   const slug = slugify(data.titulo);
   const filename = `content/investigacion/${date}-${slug}.md`;
 
-  let extraFields = `category = ${tomlString(data.tipo_de_publicacion)}`;
-
-  if (data.ano) {
-    extraFields += `\nyear = ${tomlString(data.ano)}`;
-  }
-
-  if (data.titulo_original) {
-    extraFields += `\noriginal_title = ${tomlString(data.titulo_original)}`;
-  }
-
-  if (data.coautores) {
-    extraFields += `\ncoauthors = ${tomlString(data.coautores)}`;
-  }
+  const optional = { year: data.ano, original_title: data.titulo_original, coauthors: data.coautores };
+  const extraFields = Object.entries({ category: data.tipo_de_publicacion, ...optional })
+    .filter(([, value]) => value).map(([key, value]) => `${key} = ${tomlString(value)}`).join('\n');
 
   let links = '';
   if (data.enlace) {
@@ -271,7 +258,7 @@ ${extraFields}${links}
 +++
 `;
 
-  return { filename, content, contentType: 'investigacion' };
+  return { filename, content, contentType: 'investigacion', optional: [...Object.keys(optional), 'links'] };
 }
 
 /**

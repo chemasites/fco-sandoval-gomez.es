@@ -1,4 +1,4 @@
-const { deriveKey, openPage, sealPage } = require('./lock-page');
+const { deriveKey, sealPage } = require('./lock-page');
 const { changePassword, deploy, link, problems, randomPassword } = require('./author-access');
 
 const DOOR = '<form data-sealed=SEALED_PAGE></form>';
@@ -50,11 +50,6 @@ describe('the password', () => {
 
   it('is not called done when the page on the web does not open with it', async () => {
     await expect(changePassword('zaguán con olor a cal', fakeTools({ web: () => page('la contraseña de antes') }))).rejects.toThrow('does not open');
-  });
-
-  it('opens the page only when it is the right one', () => {
-    expect(openPage(page('zaguán con olor a cal'), 'zaguán con olor a cal\n')).toContain('data-site-key');
-    expect(openPage(page('zaguán con olor a cal'), 'otra')).toBeNull();
   });
 });
 

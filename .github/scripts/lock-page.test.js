@@ -2,8 +2,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { webcrypto: { subtle } } = require('crypto');
-const { deriveKey, lockPage } = require('./lock-page');
+const { lockPage, openPage } = require('./lock-page');
 
 const DOOR = '<form data-sealed=SEALED_PAGE></form>';
 const DESK = '<h1>Escribir</h1><div data-site-key=AUTHOR_ISSUES_TOKEN data-drafts-key=AUTHOR_DRAFTS_TOKEN></div>';
@@ -21,18 +20,12 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(root, { recursive: true }));
 
-async function openWith(password) {
-  const [, , iv, sealed] = /data-sealed=([^>]+)>/.exec(read('escribir'))[1].split('.').map(part => Buffer.from(part, 'base64url'));
-  const key = await subtle.importKey('raw', deriveKey(password), 'AES-GCM', false, ['decrypt']);
-  return Buffer.from(await subtle.decrypt({ name: 'AES-GCM', iv }, key, sealed)).toString();
-}
-
-it('seals the page with its keys, and only the password opens it', async () => {
+it('seals the page with its keys, and only the password opens it', () => {
   expect(lockPage(root, SECRETS)).toEqual([]);
   expect(read('escribir')).not.toMatch(/llave|TOKEN|Escribir|zaguán/);
-  expect(await openWith('año de zaguán y forja')).toBe('<h1>Escribir</h1><div data-site-key=llave-uno data-drafts-key=llave-dos></div>');
-  expect(await openWith('año de zaguán y forja'.normalize('NFD'))).toContain('llave-uno');
-  await expect(openWith('año de zaguán')).rejects.toThrow();
+  expect(openPage(read('escribir'), 'año de zaguán y forja')).toBe('<h1>Escribir</h1><div data-site-key=llave-uno data-drafts-key=llave-dos></div>');
+  expect(openPage(read('escribir'), 'año de zaguán y forja'.normalize('NFD'))).toContain('llave-uno');
+  expect(openPage(read('escribir'), 'año de zaguán')).toBeNull();
   expect(fs.existsSync(file('clave'))).toBe(false);
   expect(read('articulos')).toBe('<h1>Artículos</h1>');
 });

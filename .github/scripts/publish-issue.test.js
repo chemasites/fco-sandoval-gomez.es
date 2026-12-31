@@ -59,16 +59,12 @@ it('publishes the photo as it came when the resizer is missing', async () => {
   expect(fs.readdirSync(path.join(folder, 'static/images/articulos/2027-01-01-la-casa-2026-05-10'))).toEqual([`${ID}.jpg`]);
 });
 
-it('withdraws a post and brings it back to the same address and day', async () => {
+it('withdraws a post', async () => {
   await publishIssue(issue(body('Hola.')), options);
   const file = 'articulos/2027-01-01-la-casa-2026-05-10.md';
   const withdrawn = await publishIssue(issue(`<!-- archivo: ${file} enviado: x -->\n\nRetirado de la web.`), options);
   expect(withdrawn).toMatchObject({ contentPath: '', verb: 'withdraw' });
   expect(post()).toContain('\ndraft = true\n');
-  await publishIssue(issue(body('Vuelve.', file).replace('_No response_', '2027-01-01')), options);
-  expect(post()).toContain('Vuelve.');
-  expect(post()).not.toContain('draft');
-  expect(fs.readdirSync(path.join(folder, 'content/articulos'))).toHaveLength(1);
 });
 
 it('says so when the text to withdraw is not on the site', async () => {

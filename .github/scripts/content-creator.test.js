@@ -321,7 +321,7 @@ describe('content owned by an issue', () => {
   const form = (title, text = 'Texto') => `### Título\n\n${title}\n\n### Descripción\n\n${text}\n\n### Categoría\n\nPatrimonio`;
   const create = (title, issueNumber, text) => createContent(form(title, text), ['nuevo-articulo'], { defaultDate: '2026-09-08', issueNumber });
   let root;
-  const save = result => saveContent({ ...result, filename: path.join(root, path.relative('content', result.filename)) }, fs, root);
+  const save = result => saveContent(result, fs, root);
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'content-issue-'));

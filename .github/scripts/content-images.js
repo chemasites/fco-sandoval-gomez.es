@@ -11,11 +11,11 @@ function resizeImage(buffer) {
   return require('sharp')(buffer).rotate().resize({ width: MAX_WIDTH, withoutEnlargement: true }).toBuffer();
 }
 
-async function download(url, fetch) {
+async function download(url, { fetch, resize }) {
   const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
   const extension = EXTENSIONS[(response.headers.get('content-type') || '').split(';')[0].trim()];
   if (!response.ok || !extension) throw new Error(`HTTP ${response.status}, ${response.headers.get('content-type')}`);
-  return { extension, buffer: Buffer.from(await response.arrayBuffer()) };
+  return { extension, buffer: await resize(Buffer.from(await response.arrayBuffer())) };
 }
 
 // The author's page made these smaller already, so they do not need the resizer.
@@ -26,7 +26,7 @@ async function downloadPrivate({ drafts, branch, id }, { fetch, token, resize })
   }).catch(() => ({ ok: false }));
   if (!response.ok) throw new FormError('No he podido leer una de las fotos. Quítala, vuelve a ponerla y publica otra vez.');
   const buffer = Buffer.from(await response.arrayBuffer());
-  return resize(buffer).catch(() => buffer);
+  return { extension: 'jpg', buffer: await resize(buffer).catch(() => buffer) };
 }
 
 // Copies the images dragged into the form into static/images, resized, and
@@ -50,19 +50,14 @@ async function localizeImages(result, { fetch = globalThis.fetch, fs = require('
   const local = new Map();
   for (const [url, asset] of assets) {
     const { id, drafts } = asset;
-    if (!stored.has(id) && drafts) {
-      const buffer = await downloadPrivate(asset, { fetch, token, resize });
-      fs.mkdirSync(directory, { recursive: true });
-      fs.writeFileSync(path.join(directory, `${id}.jpg`), buffer);
-      stored.set(id, `${id}.jpg`);
-    } else if (!stored.has(id)) {
+    if (!stored.has(id)) {
       try {
-        const { extension, buffer } = await download(url, fetch);
-        const resized = await resize(buffer);
+        const { extension, buffer } = await (drafts ? downloadPrivate(asset, { fetch, token, resize }) : download(url, { fetch, resize }));
         fs.mkdirSync(directory, { recursive: true });
-        fs.writeFileSync(path.join(directory, `${id}.${extension}`), resized);
+        fs.writeFileSync(path.join(directory, `${id}.${extension}`), buffer);
         stored.set(id, `${id}.${extension}`);
       } catch (error) {
+        if (drafts) throw error;
         log(`Image kept on GitHub: ${url} (${error.message})`);
         continue;
       }
