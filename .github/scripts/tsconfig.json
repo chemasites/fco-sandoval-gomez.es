@@ -12,6 +12,6 @@
     "typeRoots": ["node_modules/@types"],
     "skipLibCheck": true
   },
-  "include": ["*.js", "*.cjs", "../../static/js/admin/*.js", "../../static/js/clave.js", "../../static/js/main.js", "../../static/js/search.js"],
+  "include": ["*.js", "*.cjs", "../../static/js/escribir/*.js", "../../static/js/clave.js", "../../static/js/main.js", "../../static/js/search.js"],
   "exclude": ["*.test.js", "*-checks.cjs"]
 }

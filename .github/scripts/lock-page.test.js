@@ -13,7 +13,7 @@ const file = name => path.join(root, name, 'index.html');
 const read = name => fs.readFileSync(file(name), 'utf8');
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'lock-'));
-  for (const [name, html] of [['clave', DOOR], ['admin', DESK], ['articulos', '<h1>Artículos</h1>']]) {
+  for (const [name, html] of [['clave', DOOR], ['admin', DESK], ['escribir', '<a href=/admin/></a>'], ['articulos', '<h1>Artículos</h1>']]) {
     fs.mkdirSync(path.join(root, name));
     fs.writeFileSync(file(name), html);
   }
@@ -36,6 +36,7 @@ it.each(Object.keys(SECRETS))('leaves the page out, and says so, without %s', na
   expect(said).toContain(`::warning::`);
   expect(said).toContain(name);
   expect(fs.existsSync(file('admin'))).toBe(false);
+  expect(fs.existsSync(file('escribir'))).toBe(false);
   expect(fs.existsSync(file('clave'))).toBe(false);
   expect(fs.existsSync(file('articulos'))).toBe(true);
 });

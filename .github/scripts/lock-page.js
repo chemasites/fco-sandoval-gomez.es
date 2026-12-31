@@ -42,7 +42,11 @@ function lockPage(root, secrets) {
   const page = path.join(root, 'admin', 'index.html');
   const door = path.join(root, 'clave', 'index.html');
   const lacking = ['AUTHOR_PASSWORD', ...KEYS].filter(name => !secrets[name]?.trim());
-  if (lacking.length) fs.rmSync(path.dirname(page), { recursive: true });
+  if (lacking.length) {
+    fs.rmSync(path.dirname(page), { recursive: true });
+    // The old address, which would lead to a page that is not there.
+    fs.rmSync(path.join(root, 'escribir'), { recursive: true, force: true });
+  }
   else {
     const html = KEYS.reduce((text, name) => fill(text, name, secrets[name].trim()), fs.readFileSync(page, 'utf8'));
     fs.writeFileSync(page, sealPage(html, fs.readFileSync(door, 'utf8'), deriveKey(secrets.AUTHOR_PASSWORD)));
