@@ -73,6 +73,7 @@ const shots = process.env.SCREENSHOT_DIR;
       await desktop.locator('.desk-photo').getByRole('button', { name: 'A la izquierda del texto' }).click();
       assert.equal(await desktop.locator('.desk-body .media-left p').textContent(), 'Este texto va al lado de la foto.');
       await desktop.locator('[data-field="category"]').selectOption('Patrimonio');
+      await desktop.locator('.desk-cover .article-hero img').evaluate(image => image.decode());
       await saved(desktop);
       await picture(desktop, 'write');
       await visit(phone);
@@ -269,6 +270,7 @@ const shots = process.env.SCREENSHOT_DIR;
       await visit(desktop);
       await desktop.locator('.desk-open').getByText('El que quiere').click();
       await desktop.getByText('Esta foto no se llegó a subir').waitFor();
+      assert.equal(await desktop.locator('.desk-cover .article-hero').isVisible(), false, 'no empty frame where the cover goes');
       const before = github.issues.length;
       await desktop.locator('.desk-publish').click();
       await says(desktop, 'Hay una foto sin subir');
@@ -346,10 +348,11 @@ const shots = process.env.SCREENSHOT_DIR;
     assert.deepEqual(errors.filter(error => !error.includes('due to access control checks')), []);
     console.log('Author checks passed');
   } finally {
-    await browser.close();
+    // Google Chrome on a Mac sometimes closes without saying so.
+    await Promise.race([browser.close(), new Promise(done => setTimeout(done, 3000))]);
     await demo.close();
   }
-})().catch(error => {
+})().then(() => process.exit(), error => {
   console.error(error);
   process.exit(1);
 });

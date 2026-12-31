@@ -226,14 +226,20 @@ let shownCover;
 async function drawCover() {
     const chosen = open.fields.image;
     const image = chosen || ('content' in open.fields ? editor.photosIn()[0] : '');
-    const hero = find('.desk-cover .article-hero');
-    hero.hidden = !image;
     find('.desk-uncover').hidden = !chosen;
     find('.desk-cover .desk-pick span').textContent = chosen ? 'Cambiar portada' : image ? 'Elegir otra portada' : 'Añadir foto de portada';
     find('.desk-cover-note').textContent = chosen ? '' : image ? 'La portada es la primera foto del texto.' : 'Si no añades una, se usará la primera foto del texto.';
     if (image === shownCover) return;
     shownCover = image;
-    if (image) hero.firstElementChild.src = await photos.url(image);
+    const url = image ? await photos.url(image) : '';
+    // He may have chosen another one while this one was loading.
+    if (image !== shownCover) return;
+    const hero = find('.desk-cover .article-hero');
+    const photo = element('img');
+    photo.alt = '';
+    photo.src = url;
+    hero.replaceChildren(...(url ? [photo] : []));
+    hero.hidden = !url;
 }
 
 // Texts on their way to GitHub, by their id.

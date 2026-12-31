@@ -291,5 +291,8 @@ async function checkAnnex(origin, context) {
     }
     assert.deepEqual(errors, [], 'No uncaught browser errors');
     console.log('Browser checks passed: search, dialogs, mobile, responsive images, no-JS images, loading failure, Spanish-only posts in EN/IT, retired post URLs, 404, the door of the author page and thesis annex (' + (published ? 'book' : 'notice only') + ').');
-  } finally { await browser.close(); }
-})().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());
+  } finally {
+    // Google Chrome on a Mac sometimes closes without saying so.
+    await Promise.race([browser.close(), new Promise(done => setTimeout(done, 3000))]);
+  }
+})().then(() => process.exit(), error => { console.error(error); process.exit(1); });
