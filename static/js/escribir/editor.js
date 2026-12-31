@@ -162,7 +162,6 @@ class PhotoView {
         this.draw();
         const url = await this.photos.url(this.node.attrs.src);
         if (url) this.image.src = url;
-        if (this.dom.isConnected) this.draw();
     }
 
     draw() {
@@ -172,12 +171,10 @@ class PhotoView {
         this.sides.forEach((button, name) => button.setAttribute('aria-pressed', String(name === side)));
         this.image.alt = this.node.attrs.alt;
         if (document.activeElement !== this.alt) this.alt.value = this.node.attrs.alt;
-        this.showState(this.photos.state(this.node.attrs.src));
-    }
-
-    showState(state) {
+        const { src } = this.node.attrs;
+        const state = this.photos.state(src);
         this.dom.dataset.state = state;
-        this.words.textContent = { sending: 'Subiendo…', failed: 'La foto no se ha subido.', missing: 'Esta foto no se llegó a subir. Quítala y añádela otra vez.', unloaded: 'No se ha podido cargar la foto.' }[state] ?? '';
+        this.words.textContent = this.photos.words(src);
         this.retry.hidden = !['failed', 'unloaded'].includes(state);
     }
 
@@ -274,30 +271,20 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
         onSelect();
     }
 
-    // A photo goes on its own line: in the empty one where the cursor is, or after the current one.
-    function insert(addresses, at) {
+    // Each photo goes on its own line: in the empty one where the cursor is, or after the current one. `at` is another place.
+    function addPhotos(files, at) {
         const { doc, tr, selection } = view.state;
         const $at = at === undefined ? selection.$from : doc.resolve(at);
         const line = $at.depth ? $at.node(1) : null;
         const isEmpty = line?.type === nodes.paragraph && !line.textContent;
         const start = line ? (isEmpty ? $at.before(1) : $at.after(1)) : $at.pos;
-        const added = addresses.map(src => nodes.photo.create({ src }));
+        const added = files.map(file => nodes.photo.create({ src: photos.add(file) }));
         tr.replaceWith(start, isEmpty ? $at.after(1) : start, added);
         const end = start + added.length;
         if (!tr.doc.resolve(end).nodeAfter) tr.insert(end, nodes.paragraph.create());
         const next = tr.doc.resolve(end).nodeAfter;
         tr.setSelection(next.isTextblock ? TextSelection.create(tr.doc, end + 1) : NodeSelection.create(tr.doc, end - 1));
         view.dispatch(tr.scrollIntoView());
-    }
-
-    async function addPhotos(files, at) {
-        const addresses = [];
-        let unread = 0;
-        for (const file of files) {
-            try { addresses.push(await photos.add(file)); } catch { unread += 1; }
-        }
-        if (addresses.length) insert(addresses, at);
-        return unread;
     }
 
     const linkHere = () => marks.link.isInSet(view.state.selection.$from.marks()) || marks.link.isInSet(view.state.selection.$from.nodeAfter?.marks ?? []);

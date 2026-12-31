@@ -4572,6 +4572,15 @@ dialog.lightbox {
         opacity: 0.6;
     }
 
+    // The place of a photo that is still being read, or that cannot be shown.
+    > img:not([src]) {
+        display: block;
+        width: 100%;
+        aspect-ratio: 3 / 2;
+        background: var(--color-bg-light);
+        border: 1px solid var(--color-border);
+    }
+
     > button {
         position: absolute;
         bottom: 0.6rem;
@@ -4648,6 +4657,11 @@ dialog.lightbox {
     bottom: 0.6rem;
     width: calc(100% - 1.2rem);
     min-height: 44px;
+
+    // What is wrong with a photo is said in the same place.
+    .desk-photo:not([data-state='ready'], [data-state='sending']) > & {
+        display: none;
+    }
 }
 
 .desk-kept {

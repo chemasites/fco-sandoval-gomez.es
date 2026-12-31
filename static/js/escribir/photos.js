@@ -31,11 +31,22 @@ function newId() {
     return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 }
 
+// What he reads about a photo that is not there yet, or will not be.
+const WORDS = {
+    sending: 'Subiendo…',
+    failed: 'La foto no se ha subido.',
+    unread: 'No se puede leer esta foto. Quítala, guárdala como JPG y añádela otra vez.',
+    missing: 'Esta foto no se llegó a subir. Quítala y añádela otra vez.',
+    unloaded: 'No se ha podido cargar la foto.',
+};
+
 export function openPhotos({ drafts, onChange }) {
     const { folder } = drafts;
     const uploads = new Set();
-    // Address in the text -> { state, url, blob, loading }. State: ready, sending, failed, missing or unloaded.
+    // Address in the text -> { state, url, blob, loading }. State: ready, or one of WORDS.
     const known = new Map();
+    // One after another: several large photos at once fill the memory of a phone.
+    let shrinking = Promise.resolve();
 
     function start(address) {
         const uploading = upload(address);
@@ -47,12 +58,13 @@ export function openPhotos({ drafts, onChange }) {
         const photo = known.get(address);
         photo.state = 'sending';
         onChange();
+        await photo.loading;
         try {
             const bytes = new Uint8Array(await photo.blob.arrayBuffer());
             await drafts.inOrder(() => drafts.write(address.slice(folder.length), bytes, 'Foto nueva'));
             photo.state = 'ready';
         } catch {
-            photo.state = 'failed';
+            photo.state = photo.blob ? 'failed' : 'unread';
         }
         onChange();
     }
@@ -63,19 +75,23 @@ export function openPhotos({ drafts, onChange }) {
         // A photo never changes: the browser may keep it, and only asks whether it is still there.
         photo.loading = drafts.file(address.slice(folder.length), 'no-cache').then(async answer => {
             photo.url = URL.createObjectURL(await answer.blob());
-        }).catch(error => { photo.state = error.status === 404 ? 'missing' : 'unloaded'; });
+        }).catch(error => { photo.state = error.status === 404 ? 'missing' : 'unloaded'; }).finally(onChange);
         return photo;
     }
 
     return {
-        async add(file) {
-            const blob = await shrink(file);
+        // The address is good at once: the photo is read, made smaller and sent while he goes on writing.
+        add(file) {
             const address = `${folder}fotos/${newId()}.jpg`;
-            known.set(address, { url: URL.createObjectURL(blob), blob });
+            const photo = {};
+            known.set(address, photo);
+            shrinking = shrinking.then(() => shrink(file)).then(blob => Object.assign(photo, { blob, url: URL.createObjectURL(blob) }), () => {});
+            photo.loading = shrinking;
             start(address);
             return address;
         },
         state: address => known.get(address)?.state ?? 'ready',
+        words: address => WORDS[known.get(address)?.state] ?? '',
         retry: address => (known.get(address).blob ? start(address) : load(address)),
         busy: () => uploads.size > 0,
         // Where the browser can load a photo that a text names. Empty when it cannot: its state says why.
@@ -88,7 +104,7 @@ export function openPhotos({ drafts, onChange }) {
         // False when a photo of the text did not arrive. He may add another while these go up: `addresses` gives them at the end.
         async settled(addresses) {
             while (uploads.size) await Promise.all(uploads);
-            return addresses().every(address => !['failed', 'missing'].includes(known.get(address)?.state));
+            return addresses().every(address => !['failed', 'unread', 'missing'].includes(known.get(address)?.state));
         },
     };
 }

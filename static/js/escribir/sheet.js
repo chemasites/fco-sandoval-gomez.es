@@ -12,7 +12,6 @@ const LABELS = {
     url: 'Enlace a la publicación',
 };
 const NAMES = { description: 'el resumen', location: 'el lugar', source: 'el medio', url: 'el enlace' };
-const UNREAD = 'No se puede leer esta foto. Guárdala como JPG e inténtalo de nuevo.';
 
 const nameOf = ({ id, label }) => NAMES[id] ?? (label === 'Categoría' ? 'la categoría' : `el ${label.toLowerCase()}`);
 
@@ -84,7 +83,7 @@ export function openSheet({ desk, photos, forms, isSending }) {
         const image = chosen || editor.photosIn()[0] || '';
         find('.desk-uncover').hidden = !chosen;
         find('.desk-cover .desk-pick span').textContent = chosen ? 'Cambiar portada' : image ? 'Elegir otra portada' : 'Añadir foto de portada';
-        find('.desk-cover-note').textContent = chosen ? '' : image ? 'La portada es la primera foto del texto.' : 'Si no añades una, se usará la primera foto del texto.';
+        find('.desk-cover-note').textContent = chosen ? photos.words(chosen) : image ? 'La portada es la primera foto del texto.' : 'Si no añades una, se usará la primera foto del texto.';
         if (image === shownCover) return;
         shownCover = image;
         const url = image ? await photos.url(image) : '';
@@ -244,21 +243,16 @@ export function openSheet({ desk, photos, forms, isSending }) {
         openLink(false);
     });
 
-    tools.querySelector('input[type="file"]').addEventListener('change', async ({ target }) => {
-        const files = Array.from(target.files);
+    tools.querySelector('input[type="file"]').addEventListener('change', ({ target }) => {
+        editor.addPhotos(Array.from(target.files));
         target.value = '';
-        if (await editor.addPhotos(files)) message(UNREAD);
     });
-    find('.desk-cover input').addEventListener('change', async ({ target }) => {
+    find('.desk-cover input').addEventListener('change', ({ target }) => {
         const [file] = target.files;
         target.value = '';
         if (!file) return;
-        try {
-            change('image', await photos.add(file));
-            drawCover();
-        } catch {
-            message(UNREAD);
-        }
+        change('image', photos.add(file));
+        drawCover();
     });
     find('.desk-uncover').addEventListener('click', () => {
         change('image', '');
@@ -268,11 +262,11 @@ export function openSheet({ desk, photos, forms, isSending }) {
 
     // A file dropped outside the text would replace the page.
     document.addEventListener('dragover', event => { if (event.dataTransfer?.types.includes('Files')) event.preventDefault(); });
-    document.addEventListener('drop', async event => {
+    document.addEventListener('drop', event => {
         if (event.defaultPrevented || !event.dataTransfer?.files.length) return;
         event.preventDefault();
         const files = pictures(event.dataTransfer);
-        if (open && files.length && 'content' in open.fields && await editor.addPhotos(files)) message(UNREAD);
+        if (open && files.length && 'content' in open.fields) editor.addPhotos(files);
     });
 
     // Two presses for what cannot be taken back. A double click is one.
@@ -307,7 +301,10 @@ export function openSheet({ desk, photos, forms, isSending }) {
         drawMessage,
         drawSaved,
         message,
-        photoChanged: editor.photoChanged,
+        photoChanged() {
+            editor.photoChanged();
+            if (open && 'content' in open.fields) drawCover();
+        },
         twice,
     };
 }

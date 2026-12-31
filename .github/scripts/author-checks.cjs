@@ -281,14 +281,44 @@ runChecks(async () => {
       for (const field of await desktop.locator('.desk-sheet [data-field]').all()) assert.equal(await field.inputValue(), '');
     });
 
+    await check('keeps a photo in the text he adds it to, however soon he leaves', async () => {
+      await visit(desktop, '#nuevo-articulo');
+      await desktop.evaluate(() => {
+        const { decode } = HTMLImageElement.prototype;
+        HTMLImageElement.prototype.decode = async function slow() {
+          await new Promise(done => setTimeout(done, 300));
+          return decode.call(this);
+        };
+      });
+      const first = await desktop.evaluate(() => location.hash);
+      await desktop.locator('.desk-tools input[type="file"]').setInputFiles(PHOTO);
+      assert.equal(await desktop.locator('.desk-photo').getByText('Subiendo…').isVisible(), true, 'it shows at once');
+      await desktop.locator('.desk-cover input').setInputFiles(PHOTO);
+      await desktop.evaluate(() => { location.hash = 'nuevo-trabajo'; });
+      await desktop.waitForFunction(hash => ![hash, '#nuevo-trabajo'].includes(location.hash), first);
+      await desktop.waitForTimeout(900);
+      assert.equal(await desktop.locator('.desk-photo').count(), 0);
+      assert.equal(await desktop.locator('.desk-uncover').isVisible(), false);
+      await desktop.evaluate(hash => { location.hash = hash; }, first);
+      await desktop.locator('.desk-photo[data-state="ready"] img').evaluate(image => image.decode());
+      await desktop.locator('.desk-cover .article-hero img').evaluate(image => image.decode());
+      assert.equal(await desktop.locator('.desk-uncover').isVisible(), true);
+      await desktop.locator('.desk-cover input').setInputFiles({ name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('foto') });
+      await desktop.locator('.desk-cover-note').getByText('No se puede leer esta foto').waitFor();
+      await desktop.locator('.desk-discard').click();
+      await desktop.waitForTimeout(750);
+      await desktop.locator('.desk-discard').click();
+      await desktop.locator('.desk-home').waitFor();
+    });
+
     await check('says when a photo never arrived, and does not publish without it', async () => {
       const [name, file] = [...github.kept].find(([, { bytes }]) => bytes.includes('El que quiere'));
       const text = JSON.parse(file.bytes);
-      Object.assign(text.fields, { description: 'Algo.', category: 'Patrimonio', content: 'Texto.\n\n![](https://github.com/' + demo.drafts + '/raw/borradores/fotos/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.jpg)' });
+      const lost = `https://github.com/${demo.drafts}/raw/borradores/fotos/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.jpg`;
+      Object.assign(text.fields, { description: 'Algo.', category: 'Patrimonio', image: lost, content: `Texto.\n\n![](${lost})` });
       github.kept.set(name, { sha: 'other', bytes: Buffer.from(JSON.stringify(text)) });
-      await visit(desktop);
-      await desktop.locator('.desk-open').getByText('El que quiere').click();
-      await desktop.getByText('Esta foto no se llegó a subir').waitFor();
+      await visit(desktop, `#${text.id}`);
+      for (const place of ['.desk-photo', '.desk-cover-note']) await desktop.locator(place).getByText('Esta foto no se llegó a subir').waitFor();
       assert.equal(await desktop.locator('.desk-cover .article-hero').isVisible(), false, 'no empty frame where the cover goes');
       const before = github.issues.length;
       await desktop.locator('.desk-publish').click();
