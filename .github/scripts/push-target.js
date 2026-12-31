@@ -12,7 +12,7 @@ const TAKES_VALUE = new Set(['-c', '--git-dir', '--work-tree', '--namespace', '-
 
 // The text of a heredoc is not a command, unless a shell reads it.
 const HEREDOC = /^(.*)(?<!<)<<-?[ \t]*(['"]?)([\w.-]+)\2(.*)\n(?:[\s\S]*?\n)??[ \t]*\3[ \t]*$/gm;
-const withoutTexts = line => line.replace(HEREDOC, (all, before, _, word, after) => (/\b(?:ba|z|da)?sh\b/.test(before) ? all : `${before} ${after}`));
+const withoutTexts = line => line.replace(HEREDOC, (all, before, _, word, after) => (/\b(?:ba|z|da)?sh\b/.test(before + after) ? all : `${before} ${after}`));
 
 // Where the $( that starts at `from` ends.
 function closing(line, from) {
@@ -83,6 +83,7 @@ function pushFolder(words, folder) {
     if (words[at] === '-C') from = goTo(from, words[at += 1]);
     else if (TAKES_VALUE.has(words[at])) at += 1;
   }
+  if (['subtree', 'lfs'].includes(words[at])) at += 1;
   return words[at] === 'push' ? from : null;
 }
 
@@ -95,7 +96,7 @@ function pushTargets(line, cwd) {
     const [name, ...rest] = words;
     if (name === '(') outer.push(folder);
     if (name === ')') folder = outer.pop() ?? folder;
-    if (name === 'cd') folder = goTo(folder, rest.find(word => word !== '--'));
+    if (name === 'cd' || name === 'pushd') folder = goTo(folder, rest.find(word => word !== '--'));
     if (name === 'eval') pushTargets(rest.join(' '), folder).forEach(one => found.add(one));
     if (READERS.has(name)) continue;
     // Anywhere in the command: `timeout 60 git push` and `xargs git push` push too.
@@ -115,8 +116,10 @@ function pushTargets(line, cwd) {
 }
 
 if (require.main === module) {
-  const { cwd = process.cwd(), tool_input: { command = '' } = {} } = JSON.parse(fs.readFileSync(0, 'utf8'));
-  for (const folder of pushTargets([command].flat().join(' '), cwd)) console.log(folder);
+  const { cwd = process.cwd(), tool_input: { command = undefined } = {} } = JSON.parse(fs.readFileSync(0, 'utf8'));
+  // An event of a shape this does not know is checked as a push: silence would let every push through.
+  const folders = command === undefined ? [cwd] : pushTargets([command].flat().join(' '), cwd);
+  for (const folder of folders) console.log(folder);
 }
 
 module.exports = { pushTargets };

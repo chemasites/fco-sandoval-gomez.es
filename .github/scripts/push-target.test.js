@@ -13,11 +13,11 @@ describe('the folder a command pushes from', () => {
     'timeout 60 git push', 'git add . \\\n && git push', '(git push)', 'if true; then git push; fi', 'bash -lc "git push"', '/usr/bin/git push', 'git -C "$folder" push',
     'echo $(git push)', 'out="$(git push 2>&1)"', 'echo "a `git push`"', "# don't forget\ngit push", 'until git push; do sleep 5; done', 'while ! git push; do sleep 5; done',
     'if false; then :; elif git push; then :; fi', 'echo x | xargs git push', 'nice git push', 'timeout -s KILL 60 git push', 'env -u FOO git push', 'sudo -u me git push',
-    'bash -c -- "git push"', 'sh -c -x "git push"', 'eval "git push"', "cat <<EOF > notes.txt\nit's late\nEOF\ngit push",
+    'bash -c -- "git push"', 'sh -c -x "git push"', 'eval "git push"', 'cat <<EOF | sh\ngit push\nEOF', 'git subtree push -P docs origin x', 'git lfs push origin main', "cat <<EOF > notes.txt\nit's late\nEOF\ngit push",
     'git commit -m "$(echo "(")" && git push', 'cat <<EOF && git push\ntext\nEOF', 'bash <<EOF\ngit push\nEOF', 'cat <<< "a" && git push', '(cd vendor && ls); git push',
   ])('sees the push of %j', line => expect(pushTargets(line, here)).toEqual([here]));
 
-  it.each([`git -C ${other} push`, 'git -C vendor push', 'cd vendor && git push', `cd "${other}"; git push`, "sh -c 'cd vendor && git push'"])('follows %j to the other folder', line => {
+  it.each([`git -C ${other} push`, 'git -C vendor push', 'cd vendor && git push', 'pushd vendor; git push', `cd "${other}"; git push`, "sh -c 'cd vendor && git push'"])('follows %j to the other folder', line => {
     expect(pushTargets(line, here)).toEqual([other]);
   });
 
