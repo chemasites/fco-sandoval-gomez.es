@@ -72,9 +72,11 @@ jobs:
 
       - name: Checkout
         if: steps.auth.outputs.authorized == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.2.2
         with:
           ref: main
+          # Zola reads what the posts ask for: no key may lie in the folder while it builds.
+          persist-credentials: false
 
       - name: Acknowledge the form
         if: steps.auth.outputs.authorized == 'true'
@@ -115,7 +117,8 @@ jobs:
           script: |
             const { publishIssue, FormError } = require('./.github/scripts/publish-issue.js');
 
-            const { data: issue } = await github.rest.issues.get({ ...context.repo, issue_number: context.issue.number });
+            // What the allowed account sent, and not what the issue may say by now. A later change starts its own run.
+            const { issue } = context.payload;
             try {
               const result = await publishIssue(issue, { token: process.env.DRAFTS_TOKEN });
               console.log(`${result.verb}: ${result.filename}`);
@@ -141,7 +144,9 @@ jobs:
         if: steps.auth.outputs.authorized == 'true'
         env:
           VERB: ${{ steps.create.outputs.verb }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh auth setup-git
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add content/ static/images/
