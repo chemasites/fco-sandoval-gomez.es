@@ -36,29 +36,26 @@ Posts published before September 2026 keep `aliases` for their old `/en/` and
 
 ### The author's page
 
-`/escribir/` is where the author writes, publishes and corrects every post,
-without seeing GitHub. It opens with a password. Try it on your computer, with a
-GitHub that lives in memory and publishes to a copy of the project:
+`/escribir/` is where the author writes, publishes and corrects posts without
+seeing GitHub. It opens with a password. To try it on your computer, with a fake
+GitHub and a copy of the project:
 
 ```bash
 npm ci --prefix .github/scripts
 node .github/scripts/author-demo.cjs   # http://localhost:1112/escribir/
 ```
 
-How it works:
-
-- What he writes is saved as he types in the private repository of the thesis annex,
-  `Chemaclass/fco-sandoval-gomez-anexo`, on its branch `borradores` (`textos/` and
-  `fotos/`). He can go on from any device, and nobody else sees it.
-- Publishing creates or edits an issue in this repository, with the same text as
-  GitHub's form. `crear-contenido.yml` turns it into a post, copies its photos and
-  deploys. The page takes its fields from `.github/ISSUE_TEMPLATE/`.
+- Drafts are saved as he types, in the branch `borradores` of the private repository
+  `Chemaclass/fco-sandoval-gomez-anexo`.
+- Publishing creates or edits an issue here, with the same text as GitHub's form.
+  `crear-contenido.yml` turns it into a post, copies its photos and deploys. The
+  fields come from `.github/ISSUE_TEMPLATE/`.
 - Taking a post off the site sets `draft = true` in its file. Publishing it again
-  brings it back to the same address.
+  restores its address.
 
-The deploy puts two GitHub keys into the page and encrypts it
-(`.github/scripts/lock-page.js`). It needs three repository secrets. If one is
-missing, the page is left out and the rest of the site is deployed.
+The deploy puts two GitHub tokens into the page and encrypts it
+(`.github/scripts/lock-page.js`). If one of these repository secrets is missing, it
+leaves the page out and deploys the rest.
 
 | Secret | What it is |
 | --- | --- |
@@ -66,7 +63,7 @@ missing, the page is left out and the rest of the site is deployed.
 | `AUTHOR_DRAFTS_TOKEN` | Fine-grained token with access to the annex repository only. Permission: Contents, read and write. |
 | `AUTHOR_ISSUES_TOKEN` | Fine-grained token with access to this repository only. Permission: Issues, read and write. |
 
-Whoever has the password can publish posts and read the drafts, but cannot change
+With the password, someone can publish posts and read the drafts. They cannot change
 the code or the thesis annex: a rule in the annex repository closes its `main` to
 direct pushes. Keep that rule.
 
@@ -80,19 +77,18 @@ node .github/scripts/author-access.js password         # five random words, left
 node .github/scripts/author-access.js password custom  # one of your own, typed in a window
 ```
 
-On a Mac with `gh`, this stores the new password, publishes the page again and checks
-that the live one opens with it. It never shows the password.
+This needs a Mac with `gh`. It stores the new password, deploys and checks that the
+live page opens with it. It does not print the password.
 
-**If someone else had the password, or a device that remembered it is lost, a new one
-is not enough.** Whoever has entered once could copy the two tokens, and those go on
-working. Delete both in GitHub first, then make new ones and change the password.
+If someone else had the password, or a device that remembered it is lost, delete both
+tokens in GitHub first. They may have been copied, and a new password does not stop
+them. Then make new tokens and change the password.
 
-The tokens expire on 31 December 2027. GitHub sends an email before that. If they are
-not renewed, the author cannot save and the site cannot be deployed, but it stays up.
+The tokens expire on 31 December 2027, and GitHub sends an email before. Without new
+ones, the author cannot save and deploys fail.
 
-The steps for each case are in
-[rotate-author-access](.agnostic-ai/skills/rotate-author-access.md). Agents follow
-them, and anyone can read them.
+Steps for each case:
+[rotate-author-access](.agnostic-ai/skills/rotate-author-access.md).
 
 ### Thesis annex
 

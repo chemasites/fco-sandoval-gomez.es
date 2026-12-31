@@ -1,6 +1,6 @@
 # Guía para publicar en la web
 
-Todo se hace desde una página: **https://fco-sandoval-gomez.es/escribir/**. Se abre con contraseña. Guárdala en favoritos o en la pantalla de inicio del móvil.
+Todo se hace desde una página: **https://fco-sandoval-gomez.es/escribir/**. Se abre con contraseña. Guarda la dirección en favoritos o en la pantalla de inicio del móvil.
 
 ## Escribir algo nuevo
 
@@ -21,7 +21,7 @@ El texto se guarda solo mientras escribes y aparece en todos tus dispositivos: p
 
 ## Editar o quitar algo publicado
 
-- **Editar:** busca el texto en **Publicado** y toca **Editar**. Los lectores ven los cambios cuando vuelves a publicar. La dirección de la página sigue siendo la misma aunque cambies el título.
+- **Editar:** busca el texto en **Publicado** y toca **Editar**. Los lectores ven los cambios cuando vuelves a publicar. La dirección no cambia aunque cambies el título.
 - **Quitar:** abre el texto y toca **Quitar de la web**, abajo del todo. Pasa a tus borradores. Si lo publicas otra vez, vuelve a la misma dirección y con la misma fecha.
 
 ## Si algo falla
@@ -35,6 +35,6 @@ Los textos se publican solo en español. El menú y las páginas fijas están ta
 
 ## Publicar sin esta página
 
-Si la página no funciona, usa los [formularios de GitHub](https://github.com/chemasites/fco-sandoval-gomez.es/issues/new/choose). Ahí el formato se escribe con signos: `## ` al principio de la línea para un título, `**negrita**`, `*cursiva*` y una línea en blanco entre párrafos. Las fotos se arrastran al punto del texto donde van. Cuando esté publicado, recibirás un comentario con el enlace.
+Si la página no funciona, usa los [formularios de GitHub](https://github.com/chemasites/fco-sandoval-gomez.es/issues/new/choose). Ahí el formato se escribe con signos: `## ` al principio de la línea para un título, `**negrita**`, `*cursiva*` y una línea en blanco entre párrafos. Arrastra cada foto al punto del texto donde va. Cuando se publique, recibirás un comentario con el enlace.
 
-Si editas un archivo a mano y ves una línea `aliases = [...]`, no la borres. Mantiene vivos los enlaces antiguos en inglés e italiano.
+Si editas un archivo a mano y ves una línea `aliases = [...]`, no la borres: sin ella dejan de funcionar los enlaces antiguos en inglés e italiano.
