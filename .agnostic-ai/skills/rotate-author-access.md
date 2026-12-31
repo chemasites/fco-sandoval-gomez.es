@@ -8,7 +8,7 @@ Two things open `/escribir/`: a password and, sealed behind it, two GitHub token
 | Why | Do |
 | --- | --- |
 | They want another password, or have forgotten it | Password |
-| The tokens are about to expire (31 December 2027) | Tokens |
+| The tokens are about to expire (`README.md` has the date) | Tokens |
 | Someone else had the password, or a device that remembered it is lost | Everything, starting by cutting the access |
 
 Never write a password or a token in the chat, in a command or in a file, and never ask the user to. `.github/scripts/author-access.js` takes them from a window or from the clipboard, and prints none of them. It needs a Mac and `gh`.
@@ -30,7 +30,7 @@ Both store it, publish the page again and check that the live one opens with it,
 2. Copy the token and run `node .github/scripts/author-access.js token drafts`, or `token issues` for the other one. The script refuses a token that cannot do its job or that can do more, stores it and empties the clipboard.
 3. With both stored, run `node .github/scripts/author-access.js deploy`.
 4. Delete the two old ones at https://github.com/settings/personal-access-tokens. The new ones have the date in their name.
-5. Change the expiry date in this file.
+5. Change the expiry date in `README.md`.
 
 Creating a token is up to the user. If they ask you to do it in their browser, stop looking at the page after the last click, because it shows the token: no screenshot and no reading, only press the copy button. A confirmation with a password or a fingerprint is theirs.
 

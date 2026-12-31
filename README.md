@@ -62,25 +62,37 @@ missing, the page is left out and the rest of the site is deployed.
 
 | Secret | What it is |
 | --- | --- |
-| `AUTHOR_PASSWORD` | Four random words or more: anyone can download the encrypted page and try passwords on it. |
+| `AUTHOR_PASSWORD` | Five random words, or 16 characters or more: anyone can download the encrypted page and try passwords on it. |
 | `AUTHOR_DRAFTS_TOKEN` | Fine-grained token with access to the annex repository only. Permission: Contents, read and write. |
 | `AUTHOR_ISSUES_TOKEN` | Fine-grained token with access to this repository only. Permission: Issues, read and write. |
 
 Whoever has the password can publish posts and read the drafts, but cannot change
 the code or the thesis annex: a rule in the annex repository closes its `main` to
-direct pushes. Keep that rule. To take the access back, delete both tokens in GitHub.
-
-`.github/scripts/author-access.js` changes any of the three without showing it,
-publishes the page again and checks it. The `rotate-author-access` skill says what to
-do in each case. The tokens last a year, and GitHub sends an email before they expire.
-
-```bash
-node .github/scripts/author-access.js password         # five random words
-node .github/scripts/author-access.js password custom  # one of your own
-```
+direct pushes. Keep that rule.
 
 `static/js/vendor/prosemirror.js` is the text editor library. `npm run vendor` in
 `.github/scripts` builds it again.
+
+#### Change the password or the tokens
+
+```bash
+node .github/scripts/author-access.js password         # five random words, left in the clipboard
+node .github/scripts/author-access.js password custom  # one of your own, typed in a window
+```
+
+On a Mac with `gh`, this stores the new password, publishes the page again and checks
+that the live one opens with it. It never shows the password.
+
+**If someone else had the password, or a device that remembered it is lost, a new one
+is not enough.** Whoever has entered once could copy the two tokens, and those go on
+working. Delete both in GitHub first, then make new ones and change the password.
+
+The tokens expire on 31 December 2027. GitHub sends an email before that. If they are
+not renewed, the author cannot save and the site cannot be deployed, but it stays up.
+
+The steps for each case are in
+[rotate-author-access](.agnostic-ai/skills/rotate-author-access.md). Agents follow
+them, and anyone can read them.
 
 ### Thesis annex
 
