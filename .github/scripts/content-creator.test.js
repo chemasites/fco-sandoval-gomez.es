@@ -382,6 +382,7 @@ describe('a post is text, never a program', () => {
     '<div>\n<script>x</script>\n</div>', '<img src=x onerror=alert(1)>', '<img src="x"onerror="alert(1)">', '<img/onerror=alert(1) src=x>', '<meta http-equiv=refresh content="0;url=//x">',
     '<iframe src="//x"></iframe>', '<svg><animate onbegin=alert(1)>', '<style>*{display:none}</style>', '<form action="//x">', '<javascript:alert(1)>', '<base href="//x">',
     '[a](javascript:alert(1))', '[a](JaVa&#115;cript&colon;x)', '[a]: java\tscript:x', '<a href="javascript:alert(2)">a</a>', '<a href="data:text/html,x">a</a>',
+    '[a](javascript\\:alert(1))', '[a]: data\\:text/html,x',
     '[a](data:text/html,x)', '[a](<data:text/html,x>)', '[a]: data:text/html,x', '<data:text/html,x>',
     'Hola <b <meta http-equiv=refresh content="0;url=//x">', '<https:<link rel=stylesheet href="//x">', '<b <style>*{}', '<x@<meta charset=x>', '<!-- <meta charset=x>', 
     '<a title=">" style="position:fixed">x</a>', '<div style="position:fixed">x</div>', '<div id="lightbox">x</div>', '<div class="lightbox">x</div>', '<a/style=x>',

@@ -210,8 +210,8 @@ const MARK = /\{[{%#]/g;
 const PIECE = /\{% <(?:media align="(?:left|right)"|gallery(?: id="[\w-]+")?)> %\}|\{% <\/(?:media|gallery)> %\}|\{\{ <youtube id="[\w-]+" \/> \}\}/y;
 const TAGS = 'a|b|blockquote|br|code|div|em|figcaption|figure|h2|h3|h4|hr|i|img|li|ol|p|pre|s|small|span|strong|sub|sup|table|tbody|td|th|thead|tr|u|ul';
 const HTML = new RegExp(`^<(?:/(?:${TAGS})\\s*|(?:${TAGS})(?:\\s+(?:align|alt|height|href|src|title|width)="[^"]*")*\\s*/?|!--.*--|https?://\\S*|[\\w.+-]+@[\\w.-]+)>$`, 'is');
-// A letter or a colon written as a code hides an address that runs: java&#115;cript:
-const plain = text => text.replace(/&#(x[\da-f]+|\d+);?/gi, (_, code) => String.fromCodePoint(Math.min(Number(code.replace(/^x/i, '0x')), 0x10ffff))).replace(/&(?:colon|tab|newline);/gi, name => (/colon/i.test(name) ? ':' : ''));
+// A letter or a colon written as a code hides an address that runs: java&#115;cript: or javascript\:
+const plain = text => text.replace(/\\(?=[!-/:-@[-`{-~])/g, '').replace(/&#(x[\da-f]+|\d+);?/gi, (_, code) => String.fromCodePoint(Math.min(Number(code.replace(/^x/i, '0x')), 0x10ffff))).replace(/&(?:colon|tab|newline);/gi, name => (/colon/i.test(name) ? ':' : ''));
 // `data:` counts only as the address of a link: a letter may end with "Posdata: gracias".
 const PROGRAM = /(?:java|vb)script:|(?<=(?:\]\(|\]:|="|=')<?|<)data:(?!image\/)/i;
 
