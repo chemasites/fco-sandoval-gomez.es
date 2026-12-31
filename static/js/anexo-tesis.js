@@ -224,7 +224,8 @@ function createRenderer() {
         const made = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, made);
         if (source) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-        for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+        for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, name, gl.LINEAR);
+        for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE);
         return made;
     }
     function shape({ uniforms }, turn, place) {
@@ -720,7 +721,9 @@ function applyZoom(scale, x, y) {
         if (end - start <= size - 2 * gap) return size / 2 - (start + end) / 2;
         return clamp(value, size - gap - end, gap - start);
     };
-    zoom = scale === 1 ? { scale, x: 0, y: 0 } : { scale, x: limit(x, left, right, view.stageWidth), y: limit(y, view.top, view.top + view.height, view.stageHeight) };
+    zoom = scale === 1
+        ? { scale, x: 0, y: 0 }
+        : { scale, x: limit(x, left, right, view.stageWidth), y: limit(y, view.top, view.top + view.height, view.stageHeight) };
     moveBook(offsetOf(stop));
     const zoomed = scale > 1;
     viewer.classList.toggle('is-zoomed', zoomed);

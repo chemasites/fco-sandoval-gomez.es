@@ -40,7 +40,7 @@ const TOKENS = {
 };
 
 function randomPassword() {
-  const posts = fs.readdirSync(path.join(project, 'content'), { recursive: true }).filter(name => name.endsWith('.md') && !/\.(en|it)\.md$/.test(name));
+  const posts = fs.readdirSync(path.join(project, 'content'), { encoding: 'utf8', recursive: true }).filter(name => name.endsWith('.md') && !/\.(en|it)\.md$/.test(name));
   const text = posts.map(name => fs.readFileSync(path.join(project, 'content', name), 'utf8')).join(' ');
   const words = [...new Set(text.match(/(?<![\p{L}\p{N}/.@_-])[a-z]{4,8}(?![\p{L}\p{N}/@_-])/gu))];
   if (words.length < 500) throw new Error('There are too few words in the posts for a good password.');
@@ -73,7 +73,7 @@ async function changePassword(password, tools) {
 const link = kind => {
   const { name, repository, permission } = TOKENS[kind];
   const today = new Date().toISOString().slice(0, 10);
-  return `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `${name} ${today}`, target_name: repository.split('/')[0], expires_in: 365, [permission]: 'write' })}`;
+  return `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `${name} ${today}`, target_name: repository.split('/')[0], expires_in: '365', [permission]: 'write' })}`;
 };
 
 // What is wrong with a token, if anything. It must do its job and nothing else.

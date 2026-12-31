@@ -5,6 +5,7 @@ Portfolio of Francisco Sandoval Gómez (architecture and heritage conservation),
 - Posts are written in Spanish only. Static pages and UI strings exist in Spanish, English and Italian.
 - `zola serve` previews at http://127.0.0.1:1111/.
 - Before a push, run the checks in `.agnostic-ai/skills/verify-site.md`.
+- If `.claude/skills/` or `.agents/skills/` is missing, run `agnostic-ai sync`: a fresh clone has no skills and no check before a push until then.
 
 Where things are:
 

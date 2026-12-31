@@ -3,7 +3,7 @@ const fs = require('fs');
 const { FormError, contentPath, createContent, isWithdrawal, saveContent, withdrawContent } = require('./content-creator');
 const { localizeImages } = require('./content-images');
 
-async function publishIssue(issue, { root = 'content', staticRoot = 'static', ...images } = {}) {
+async function publishIssue(issue, /** @type {Record<string, any>} */ { root = 'content', staticRoot = 'static', ...images } = {}) {
   if (isWithdrawal(issue.body)) {
     return { filename: withdrawContent(issue.body, issue.number, fs, root), contentPath: '', verb: 'withdraw' };
   }

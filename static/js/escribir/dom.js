@@ -1,5 +1,5 @@
 // The page, and the ways to reach into it.
-export const page = document.querySelector('.desk');
+export const page = /** @type {HTMLElement} */ (document.querySelector('.desk'));
 export const find = selector => page.querySelector(selector);
 export const all = selector => Array.from(page.querySelectorAll(selector));
 

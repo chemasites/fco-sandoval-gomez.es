@@ -1,7 +1,7 @@
 (function() {
     'use strict';
 
-    var container = document.querySelector('.search-container');
+    var container = /** @type {HTMLElement} */ (document.querySelector('.search-container'));
     if (!container) return;
     var config = Object.assign({ lang: document.documentElement.lang }, container.dataset);
 
@@ -63,19 +63,20 @@
         var script = document.createElement('script');
         // Posts are Spanish-only, so every locale searches the Spanish index.
         script.src = '/search_index.es.js';
+        function fail() {
+            indexState = 'error';
+            searchStatus.textContent = config.loadError;
+            script.remove();
+        }
         script.onload = function() {
-            var docs = window.searchIndex && window.searchIndex.documentStore && window.searchIndex.documentStore.docs;
-            if (!docs) return script.onerror();
+            var docs = /** @type {any} */ (window).searchIndex?.documentStore?.docs;
+            if (!docs) return fail();
             documents = Object.values(docs);
             indexState = 'ready';
             searchStatus.textContent = '';
             performSearch(searchInput.value.trim());
         };
-        script.onerror = function() {
-            indexState = 'error';
-            searchStatus.textContent = config.loadError;
-            script.remove();
-        };
+        script.onerror = fail;
         document.head.appendChild(script);
     }
 
@@ -234,10 +235,6 @@
         var div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
-    }
-
-    function escapeRegex(string) {
-        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
     function handleKeydown(e) {

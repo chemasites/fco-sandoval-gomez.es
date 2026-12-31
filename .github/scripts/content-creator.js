@@ -22,7 +22,7 @@ const FIELD_LABELS = {
 /**
  * Parse issue body from GitHub forms format
  * @param {string} body - Raw issue body text
- * @returns {Object} Parsed key-value pairs
+ * @returns {Record<string, any>} Parsed key-value pairs
  */
 function parseIssueBody(body) {
   if (typeof body !== 'string') throw new FormError('El formulario está vacío.');
@@ -336,9 +336,8 @@ url = ${tomlString(data.url)}
  * Main function to create content from issue
  * @param {string} body - Issue body
  * @param {string[]} labels - Issue labels
- * @returns {Object} { filename, content, contentType, title }
  */
-function createContent(body, labels, { defaultDate, issueNumber, published = false } = {}) {
+function createContent(body, labels, { defaultDate = undefined, issueNumber = undefined, published = false } = {}) {
   const types = {
     'nuevo-articulo': ['categoria'],
     'nuevo-trabajo': ['categoria', 'ubicacion', 'ano'],

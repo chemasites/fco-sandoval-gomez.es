@@ -133,8 +133,6 @@ describe('formatDate', () => {
 });
 
 describe('createContent', () => {
-  const mockDate = '2025-01-15';
-
   beforeAll(() => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2025-01-15'));

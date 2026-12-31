@@ -1,5 +1,5 @@
 // Mobile menu toggle
-const menuToggle = document.querySelector('.menu-toggle');
+const menuToggle = /** @type {HTMLElement} */ (document.querySelector('.menu-toggle'));
 const mainNav = document.querySelector('.main-nav');
 
 menuToggle.addEventListener('click', function(e) {
@@ -7,15 +7,16 @@ menuToggle.addEventListener('click', function(e) {
     mainNav.classList.toggle('active');
     this.classList.toggle('active');
     const expanded = mainNav.classList.contains('active');
-    this.setAttribute('aria-expanded', expanded);
+    this.setAttribute('aria-expanded', String(expanded));
     document.body.style.overflow = expanded ? 'hidden' : '';
 });
 
 // Close menu when clicking outside
 document.addEventListener('click', function(e) {
+    const target = /** @type {Node} */ (e.target);
     if (mainNav.classList.contains('active') &&
-        !mainNav.contains(e.target) &&
-        !menuToggle.contains(e.target)) {
+        !mainNav.contains(target) &&
+        !menuToggle.contains(target)) {
         mainNav.classList.remove('active');
         menuToggle.classList.remove('active');
         menuToggle.setAttribute('aria-expanded', 'false');
@@ -70,7 +71,7 @@ function openLightbox(index, trigger) {
 
 function closeLightbox(event) {
     if (!event || event.target.classList.contains('lightbox') || event.target.closest('.lightbox-close')) {
-        document.getElementById('lightbox').close();
+        /** @type {HTMLDialogElement} */ (document.getElementById('lightbox')).close();
     }
 }
 
@@ -83,7 +84,7 @@ function navigateLightbox(event, direction) {
 
 function updateLightboxImage() {
     const img = articleImages[currentIndex];
-    const enlarged = document.getElementById('lightbox-img');
+    const enlarged = /** @type {HTMLImageElement} */ (document.getElementById('lightbox-img'));
     enlarged.src = img.dataset.fullSrc || img.currentSrc || img.src;
     enlarged.alt = img.alt;
     document.getElementById('lightbox-caption').textContent = img.closest('figure')?.querySelector('figcaption')?.textContent || img.alt;
@@ -113,8 +114,9 @@ if (themeToggle) {
 
 // External links: open in new tab with icon
 // Permalinks are absolute, so a local preview must still treat the site's own domain as internal.
-const siteHostname = new URL(document.querySelector('link[rel="canonical"]')?.href || window.location.href).hostname;
-document.querySelectorAll('a[href^="http"]').forEach(function(link) {
+const canonical = /** @type {HTMLLinkElement} */ (document.querySelector('link[rel="canonical"]'));
+const siteHostname = new URL(canonical?.href || window.location.href).hostname;
+document.querySelectorAll('a[href^="http"]').forEach(function(/** @type {HTMLAnchorElement} */ link) {
     // Skip pagination and other internal navigation
     if (link.closest('.pagination')) return;
 
@@ -134,7 +136,7 @@ document.querySelectorAll('a[href^="http"]').forEach(function(link) {
 });
 
 // Optimize images in article content (markdown images)
-document.querySelectorAll('.prose img').forEach(function(img) {
+document.querySelectorAll('.prose img').forEach(function(/** @type {HTMLImageElement} */ img) {
     if (!img.hasAttribute('loading')) img.loading = 'lazy';
     if (!img.hasAttribute('decoding')) img.decoding = 'async';
 });

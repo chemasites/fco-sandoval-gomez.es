@@ -71,7 +71,7 @@ const SLOW = 15 * 60 * 1000;
 // has typed since. `onSite`: readers can see it, maybe as it was before.
 export function stateOf({ sent, result, changed }, onSite) {
     if (sent && !result) {
-        if (Date.now() - new Date(sent.at) > SLOW) return 'slow';
+        if (Date.now() - Date.parse(sent.at) > SLOW) return 'slow';
         return sent.action === 'withdraw' ? 'withdrawing' : 'publishing';
     }
     if (result && result.state !== 'publicado') return { error: 'rejected', fallo: 'failed', retirado: 'withdrawn' }[result.state];

@@ -24,6 +24,11 @@ done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+[ -x "$scripts/node_modules/.bin/eslint" ] || npm ci --prefix "$scripts"
+step "Lint and types"
+npm run --silent lint --prefix "$scripts"
+npm run --silent types --prefix "$scripts"
+
 # Other sites being down must not block a push, so their links are left out.
 step "Content, frontmatter and internal links"
 zola check --skip-external-links
@@ -37,7 +42,6 @@ step "llms.txt"
 "$python" "$scripts/generate-llms.py" "$tmp/public"
 
 step "Script tests"
-[ -d "$scripts/node_modules" ] || npm ci --prefix "$scripts"
 npm test --prefix "$scripts" -- --runInBand
 
 if $browser; then

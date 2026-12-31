@@ -2,7 +2,7 @@
 (() => {
     const REMEMBERED = 'author-key';
     const form = document.querySelector('form');
-    const field = form.elements.password;
+    const field = /** @type {HTMLInputElement} */ (form.elements.namedItem('password'));
     const status = form.querySelector('[role="status"]');
     const [iterations, salt, iv, sealed] = form.dataset.sealed.split('.');
     const bytes = text => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));

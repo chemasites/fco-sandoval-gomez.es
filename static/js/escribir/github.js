@@ -9,7 +9,7 @@ export function connect({ api, repository: address, key }) {
     const [repository, branch = 'main'] = address.split('#');
     let last = Promise.resolve();
 
-    async function ask(method, path, { body, accept = 'application/vnd.github+json', cache = 'no-store' } = {}) {
+    async function ask(method, path, { body = undefined, accept = 'application/vnd.github+json', cache = /** @type {RequestCache} */ ('no-store') } = {}) {
         let answer;
         try {
             answer = await fetch(`${api}/repos/${repository}${path}`, {

@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "target": "es2024",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["node"],
+    "typeRoots": ["node_modules/@types"],
+    "skipLibCheck": true
+  },
+  "include": ["*.js", "*.cjs", "../../static/js/admin/*.js", "../../static/js/clave.js", "../../static/js/main.js", "../../static/js/search.js"],
+  "exclude": ["*.test.js", "*-checks.cjs"]
+}

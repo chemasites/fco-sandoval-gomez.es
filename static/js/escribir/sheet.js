@@ -116,7 +116,7 @@ export function openSheet({ desk, photos, forms, isSending }) {
         if (link) find('.desk-live').href = fresh(link);
     }
 
-    function message(words, { link, tone = '' } = {}) {
+    function message(words, { link = undefined, tone = '' } = {}) {
         const box = find('.desk-message');
         box.replaceChildren(...(words ? [element('p', '', words)] : []));
         box.dataset.tone = tone;

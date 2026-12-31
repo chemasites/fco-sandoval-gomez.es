@@ -3,6 +3,7 @@
 // Usage: node .github/scripts/author-demo.cjs [port] [host]
 const { execFile } = require('node:child_process');
 const crypto = require('node:crypto');
+const { once } = require('node:events');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
@@ -133,14 +134,15 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000 } = {}) {
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
       if (github.wait) await new Promise(done => setTimeout(done, github.wait));
-      const [status, answer] = answerApi(request, url, chunks.length ? JSON.parse(Buffer.concat(chunks)) : null);
+      const [status, answer] = answerApi(request, url, chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null);
       response.writeHead(status, { 'content-type': 'application/json' });
       return response.end(Buffer.isBuffer(answer) ? answer : JSON.stringify(answer ?? {}));
     }
     return sendAsset(response, current, url.pathname, { 'cache-control': 'no-cache' });
   });
-  await new Promise(done => server.listen(port, host === 'localhost' ? 'localhost' : '0.0.0.0', done));
-  origin = `http://${host}:${server.address().port}`;
+  await once(server.listen(port, host === 'localhost' ? 'localhost' : '0.0.0.0'), 'listening');
+  const address = /** @type {import('node:net').AddressInfo} */ (server.address());
+  origin = `http://${host}:${address.port}`;
   await build();
   return {
     origin,

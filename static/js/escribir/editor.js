@@ -125,7 +125,10 @@ const PLACES = {
 
 class PhotoView {
     constructor(node, view, getPos, photos) {
-        Object.assign(this, { node, view, getPos, photos });
+        this.node = node;
+        this.view = view;
+        this.getPos = getPos;
+        this.photos = photos;
         this.dom = element('figure', 'desk-photo');
         this.image = element('img');
         this.image.loading = 'lazy';
@@ -221,7 +224,7 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
         nodeViews: {
             photo(node, editor, getPos) {
                 const photo = new PhotoView(node, editor, getPos, photos);
-                photo.destroy = () => photoViews.delete(photo);
+                Object.assign(photo, { destroy: () => photoViews.delete(photo) });
                 photoViews.add(photo);
                 return photo;
             },
@@ -331,7 +334,9 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
             if (from === to && current) {
                 const start = state.selection.$from.start();
                 state.selection.$from.parent.forEach((child, offset) => {
-                    if (current.isInSet(child.marks) && start + offset <= from && from <= start + offset + child.nodeSize) [from, to] = [start + offset, start + offset + child.nodeSize];
+                    const first = start + offset;
+                    const last = first + child.nodeSize;
+                    if (current.isInSet(child.marks) && first <= from && from <= last) [from, to] = [first, last];
                 });
             }
             if (href && from === to) {

@@ -70,6 +70,7 @@ export function openPhotos({ drafts, onChange }) {
     }
 
     function load(address) {
+        /** @type {Record<string, any>} */
         const photo = { state: 'ready' };
         known.set(address, photo);
         // A photo never changes: the browser may keep it, and only asks whether it is still there.
@@ -85,7 +86,7 @@ export function openPhotos({ drafts, onChange }) {
             const address = `${folder}fotos/${newId()}.jpg`;
             const photo = {};
             known.set(address, photo);
-            shrinking = shrinking.then(() => shrink(file)).then(blob => Object.assign(photo, { blob, url: URL.createObjectURL(blob) }), () => {});
+            shrinking = shrinking.then(() => shrink(file)).then(blob => { Object.assign(photo, { blob, url: URL.createObjectURL(blob) }); }, () => {});
             photo.loading = shrinking;
             start(address);
             return address;
