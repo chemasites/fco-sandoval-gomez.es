@@ -60,7 +60,7 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: `❌ **No autorizado**\n\nLo siento, solo usuarios autorizados pueden crear contenido a traves de este formulario.`
+              body: `❌ **No autorizado**\n\nLo siento, solo usuarios autorizados pueden crear contenido a traves de este formulario.\n\n<!-- estado: fallo -->`
             });
             await github.rest.issues.update({
               owner: context.repo.owner,
@@ -108,31 +108,23 @@ jobs:
         id: create
         if: steps.auth.outputs.authorized == 'true'
         uses: actions/github-script@v7
+        env:
+          # Reads the photos of the author's page.
+          DRAFTS_TOKEN: ${{ secrets.AUTHOR_DRAFTS_TOKEN }}
         with:
           script: |
-            const { createContent, saveContent, FormError } = require('./.github/scripts/content-creator.js');
-            const { localizeImages } = require('./.github/scripts/content-images.js');
+            const { publishIssue, FormError } = require('./.github/scripts/publish-issue.js');
 
             const { data: issue } = await github.rest.issues.get({ ...context.repo, issue_number: context.issue.number });
-            const labels = issue.labels.map(l => l.name);
-
-            let result;
             try {
-              result = saveContent(createContent(issue.body, labels, {
-                defaultDate: issue.created_at.slice(0, 10),
-                issueNumber: issue.number,
-                published: issue.state === 'closed',
-              }));
+              const result = await publishIssue(issue, { token: process.env.DRAFTS_TOKEN });
+              console.log(`${result.verb}: ${result.filename}`);
+              core.setOutput('verb', result.verb);
+              core.setOutput('content_path', result.contentPath);
             } catch (error) {
               if (error instanceof FormError) core.setOutput('form_error', error.message);
               throw error;
             }
-            result = await localizeImages(result);
-            console.log(`${result.updated ? 'Updated' : 'Created'}: ${result.filename}`);
-
-            core.setOutput('updated', result.updated);
-            core.setOutput('content_path', result.filename.replace(/^content\//, '').replace(/\d{4}-\d{2}-\d{2}-/, '').replace(/\.md$/, '/'));
-            core.setOutput('content_type', result.contentType);
 
       - name: Install Zola
         if: steps.auth.outputs.authorized == 'true'
@@ -148,7 +140,7 @@ jobs:
         id: commit
         if: steps.auth.outputs.authorized == 'true'
         env:
-          VERB: ${{ steps.create.outputs.updated == 'true' && 'update' || 'add new' }}
+          VERB: ${{ steps.create.outputs.verb }}
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"

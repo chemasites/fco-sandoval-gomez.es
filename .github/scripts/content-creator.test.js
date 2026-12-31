@@ -110,6 +110,13 @@ describe('cleanDescription', () => {
 });
 
 describe('formatDate', () => {
+  it('accepts the Spanish order', () => {
+    expect(formatDate('31/12/2026')).toBe('2026-12-31');
+    expect(formatDate('5.1.2027')).toBe('2027-01-05');
+    expect(formatDate('31/02/2026')).toBe(null);
+    expect(formatDate('15/06/98')).toBe(null);
+  });
+
   it('pads single-digit month and day', () => {
     expect(formatDate('2025-1-5')).toBe('2025-01-05');
   });

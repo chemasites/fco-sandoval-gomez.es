@@ -65,7 +65,7 @@ body:
       description: Año de publicación o rango de años del proyecto
       placeholder: "2025 o 2020-2024"
     validations:
-      required: true
+      required: false
 
   - type: input
     id: coauthors

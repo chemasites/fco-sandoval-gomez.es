@@ -75,31 +75,81 @@ function findIssueFile(issueNumber, fs = require('fs'), root = 'content') {
   return null;
 }
 
+// The author's page names the post an issue is about, so posts that no form made can be corrected too.
+function namedFile(body) {
+  return /^<!-- archivo: ((?:articulos|investigacion|trabajos|publicaciones)\/\d{4}-\d{2}-\d{2}-[\w-]+\.md) /.exec(body || '')?.[1] ?? null;
+}
+
+const isWithdrawal = body => /^<!-- archivo: .* -->\s+Retirado de la web\.\s*$/.test(body || '');
+
+function findPost({ issueNumber, file }, fs, root) {
+  const named = file && path.join(root, file);
+  return (issueNumber && findIssueFile(issueNumber, fs, root)) || (named && fs.existsSync(named) ? named : null);
+}
+
+const ENTRY = /^(\w+)[ \t]*=[ \t]*(?:\[(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|[^\]"'#])*\]|.*)$/gm;
+function readParts(text) {
+  const [, front, body] = /^\+\+\+\n([\s\S]*?)\n\+\+\+\n?([\s\S]*)$/.exec(text);
+  const links = /^\[\[[\s\S]*/m.exec(front)?.[0] ?? '';
+  const [top, extra = ''] = front.slice(0, front.length - links.length).split(/^\[extra\]$/m);
+  const entries = part => [...part.matchAll(ENTRY)].map(([raw, key]) => [key, raw]);
+  return { top: entries(top), extra: entries(extra), links, body };
+}
+
+const FORM_KEYS = ['title', 'description', 'date', 'draft', 'source_issue', 'category', 'image', 'location', 'year', 'original_title', 'coauthors', 'source', 'url'];
+
+// The form rewrites what it knows. The rest of the post (aliases, a video, the name of a link) stays as it was.
+function keepUnknown(before, after, contentType) {
+  const old = readParts(before);
+  const now = readParts(after);
+  const written = part => now[part].map(([, raw]) => `${raw}\n`).join('');
+  const kept = part => old[part].filter(([key]) => !FORM_KEYS.includes(key)).map(([, raw]) => `${raw}\n`).join('');
+  const url = links => /^url = .*$/m.exec(links)?.[0];
+  const links = contentType !== 'investigacion' || url(old.links) === url(now.links) ? old.links : now.links;
+  const body = ['articulos', 'trabajos'].includes(contentType) ? now.body : old.body;
+  return `+++\n${written('top')}\n${kept('top')}[extra]\n${written('extra')}${kept('extra')}${links && `\n${links.trim()}\n`}+++\n${body}`;
+}
+
+// Address of a post. Zola drops the date that starts its file name.
+const contentPath = filename => `${path.basename(path.dirname(filename))}/${path.basename(filename, '.md').replace(/^\d{4}-\d{2}-\d{2}-/, '')}/`;
+
 // An edited issue rewrites the file it created. The filename stays, so the
 // public URL survives a new title or date.
 function saveContent(result, fs = require('fs'), root = 'content') {
-  const existing = result.issueNumber ? findIssueFile(result.issueNumber, fs, root) : null;
+  const existing = findPost(result, fs, root);
   if (existing) {
     if (path.basename(path.dirname(existing)) !== result.contentType) {
       throw new Error(`Issue #${result.issueNumber} already owns ${existing}, which is not in ${result.contentType}.`);
     }
-    const aliases = /^aliases[ \t]*=[ \t]*\[(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|[^\]"'#])*\]/m.exec(frontMatter(fs.readFileSync(existing, 'utf8')));
-    const content = aliases ? result.content.replace('\n[extra]\n', `\n${aliases[0]}\n[extra]\n`) : result.content;
+    const content = keepUnknown(fs.readFileSync(existing, 'utf8'), result.content, result.contentType);
     fs.writeFileSync(existing, content);
     return { ...result, filename: existing, content, updated: true };
   }
   if (result.published) {
     throw new FormError('Este contenido se publicó antes de que el formulario permitiera editar, o su archivo se borró. Edita el archivo en la carpeta content/ (ver GUIA.md).');
   }
+  const filename = result.file ? path.join(root, result.file) : result.filename;
   try {
-    fs.writeFileSync(result.filename, result.content, { flag: 'wx' });
+    fs.writeFileSync(filename, result.content, { flag: 'wx' });
   } catch (error) {
     if (error.code === 'EEXIST') {
       throw new FormError('Ya existe contenido con este título y fecha. Edita el existente o cambia el título o la fecha.');
     }
     throw error;
   }
-  return { ...result, updated: false };
+  return { ...result, filename, updated: false };
+}
+
+// Zola leaves drafts out of the site. The file stays, so the post can come back as it was.
+function withdrawContent(body, issueNumber, fs = require('fs'), root = 'content') {
+  const existing = findPost({ issueNumber, file: namedFile(body) }, fs, root);
+  if (!existing) throw new FormError('No encuentro en la web el texto que quieres retirar.');
+  const text = fs.readFileSync(existing, 'utf8');
+  const { top, extra, links, body: article } = readParts(text);
+  const front = [...top.filter(([key]) => key !== 'draft').map(([, raw]) => raw), 'draft = true'].join('\n');
+  const rest = [`source_issue = ${issueNumber}`, ...extra.filter(([key]) => key !== 'source_issue').map(([, raw]) => raw)].join('\n');
+  fs.writeFileSync(existing, `+++\n${front}\n\n[extra]\n${rest}\n${links && `\n${links.trim()}\n`}+++\n${article}`);
+  return existing;
 }
 
 /**
@@ -123,7 +173,7 @@ function slugify(text) {
 function extractImageUrl(text) {
   if (!text) return '';
   const imgMatch = text.match(/!\[.*?\]\((.*?)\)/);
-  if (imgMatch) return imgMatch[1].trim();
+  if (imgMatch) return imgMatch[1].trim().replace(/^\/(?=images\/)/, '');
   const urlMatch = text.match(/(https?:\/\/[^\s"'<>]+)/);
   if (urlMatch) return urlMatch[1].replace(/[)\]"']+$/, '').trim();
   return '';
@@ -145,12 +195,13 @@ function cleanDescription(text) {
 
 /**
  * Format date to YYYY-MM-DD with zero-padded month/day
- * @param {string} dateStr - Date string in YYYY-M-D format
+ * @param {string} dateStr - Date string in YYYY-M-D or D/M/YYYY format
  * @returns {string|null} Formatted date or null
  */
 function formatDate(dateStr) {
   if (!dateStr) return null;
-  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(dateStr.trim());
+  const spanish = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(dateStr.trim());
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(spanish ? `${spanish[3]}-${spanish[2]}-${spanish[1]}` : dateStr.trim());
   if (!match || Number(match[1]) < 1) return null;
   const date = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
   const parsed = new Date(`${date}T00:00:00Z`);
@@ -188,8 +239,11 @@ function generateInvestigacion(data, date) {
   const slug = slugify(data.titulo);
   const filename = `content/investigacion/${date}-${slug}.md`;
 
-  let extraFields = `category = ${tomlString(data.tipo_de_publicacion)}
-year = ${tomlString(data.ano)}`;
+  let extraFields = `category = ${tomlString(data.tipo_de_publicacion)}`;
+
+  if (data.ano) {
+    extraFields += `\nyear = ${tomlString(data.ano)}`;
+  }
 
   if (data.titulo_original) {
     extraFields += `\noriginal_title = ${tomlString(data.titulo_original)}`;
@@ -277,7 +331,7 @@ function createContent(body, labels, { defaultDate, issueNumber, published = fal
   const types = {
     'nuevo-articulo': ['categoria'],
     'nuevo-trabajo': ['categoria', 'ubicacion', 'ano'],
-    'nueva-investigacion': ['tipo_de_publicacion', 'ano'],
+    'nueva-investigacion': ['tipo_de_publicacion'],
     'nueva-publicacion': ['fuente', 'url'],
   };
   const selected = labels.filter(label => Object.hasOwn(types, label));
@@ -290,7 +344,7 @@ function createContent(body, labels, { defaultDate, issueNumber, published = fal
   if (!cleanDescription(data.descripcion)) throw new FormError('La descripción debe contener texto.');
   const today = defaultDate || new Date().toISOString().split('T')[0];
   const date = data.fecha ? formatDate(data.fecha) : today;
-  if (!date) throw new FormError('Fecha no válida. Usa una fecha real en formato AAAA-MM-DD.');
+  if (!date) throw new FormError('Fecha no válida. Usa día/mes/año, por ejemplo 31/12/2026.');
   for (const field of ['enlace', 'url']) {
     if (data[field]) {
       let url;
@@ -317,11 +371,14 @@ function createContent(body, labels, { defaultDate, issueNumber, published = fal
     if (!Number.isSafeInteger(issueNumber) || issueNumber < 1) throw new Error('Invalid issue number');
     result.content = result.content.replace('[extra]\n', `[extra]\nsource_issue = ${issueNumber}\n`);
   }
-  return { ...result, title: data.titulo, issueNumber, published };
+  return { ...result, title: data.titulo, issueNumber, published, file: namedFile(body) };
 }
 
 module.exports = {
   FormError,
+  contentPath,
+  isWithdrawal,
+  withdrawContent,
   findIssueFile,
   parseIssueBody,
   tomlString,

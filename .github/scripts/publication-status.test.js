@@ -1,4 +1,4 @@
-const { publicationStatus } = require('./publication-status');
+const { failureStatus, publicationStatus, receivedStatus } = require('./publication-status');
 const options = { pageUrl: 'https://example.com/article/', runUrl: 'https://github.com/example/actions/runs/1' };
 test('never closes a failed deployment', () => {
   const result = publicationStatus({ ...options, deployed: false });
@@ -24,4 +24,14 @@ test('acknowledges a new form and an edit differently', () => {
   const { receivedStatus } = require('./publication-status');
   expect(receivedStatus({ edited: false })).toContain('Publicando');
   expect(receivedStatus({ edited: true })).toContain('Cambios recibidos');
+});
+
+test('marks every answer for the page of the author', () => {
+  const state = text => /<!-- estado: (\w+) -->/.exec(text)[1];
+  expect(state(receivedStatus({ edited: true }))).toBe('recibido');
+  expect(state(failureStatus({ formError: 'Falta la foto' }))).toBe('error');
+  expect(state(failureStatus({ runUrl: 'https://x' }))).toBe('fallo');
+  expect(state(publicationStatus({ deployed: false, runUrl: 'https://x' }).body)).toBe('fallo');
+  expect(state(publicationStatus({ deployed: true, pageUrl: 'https://x', runUrl: 'https://x' }).body)).toBe('publicado');
+  expect(publicationStatus({ deployed: true, withdrawn: true, runUrl: 'https://x' })).toMatchObject({ state: 'closed', body: expect.stringContaining('estado: retirado') });
 });
