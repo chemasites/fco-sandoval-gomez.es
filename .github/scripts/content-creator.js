@@ -210,11 +210,17 @@ const MARK = /\{[{%#]/g;
 const PIECE = /\{% <(?:media align="(?:left|right)"|gallery(?: id="[\w-]+")?)> %\}|\{% <\/(?:media|gallery)> %\}|\{\{ <youtube id="[\w-]+" \/> \}\}/y;
 const TAGS = 'a|b|blockquote|br|code|div|em|figcaption|figure|h2|h3|h4|hr|i|img|li|ol|p|pre|s|small|span|strong|sub|sup|table|tbody|td|th|thead|tr|u|ul';
 const HTML = new RegExp(`^<(?:/(?:${TAGS})\\s*|(?:${TAGS})(?:\\s+(?:align|alt|height|href|src|title|width)="[^"]*")*\\s*/?|!--.*--|https?://\\S*|[\\w.+-]+@[\\w.-]+)>$`, 'is');
+// A letter or a colon written as a code hides an address that runs: java&#115;cript:
+const plain = text => text.replace(/&#(x[\da-f]+|\d+);?/gi, (_, code) => String.fromCodePoint(Math.min(Number(code.replace(/^x/i, '0x')), 0x10ffff))).replace(/&(?:colon|tab|newline);/gi, name => (/colon/i.test(name) ? ':' : ''));
+// `data:` counts only as the address of a link: a letter may end with "Posdata: gracias".
+const PROGRAM = /(?:java|vb)script:|(?<=(?:\]\(|\]:|="|=')<?|<)data:(?!image\/)/i;
 
 // A post is text, never a program: the author's page gives this right to whoever has his password.
 function onlyText(content) {
   let text = content.replace(/\\</g, '&lt;');
   const refuse = code => { throw new FormError(`El texto contiene código que no se puede publicar: ${code.split('\n')[0].slice(0, 40)}`); };
+  const program = PROGRAM.exec(plain(text).replace(/[\u0000-\u0020]/g, ''));
+  if (program) refuse(program[0]);
   let markup = text;
   for (const { index } of text.matchAll(MARK)) {
     PIECE.lastIndex = index;
