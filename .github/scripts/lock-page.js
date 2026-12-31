@@ -39,7 +39,7 @@ function openPage(html, password) {
 
 // Without the password or a key the page would be open or useless, so it is left out. The rest of the site goes on.
 function lockPage(root, secrets) {
-  const page = path.join(root, 'escribir', 'index.html');
+  const page = path.join(root, 'admin', 'index.html');
   const door = path.join(root, 'clave', 'index.html');
   const lacking = ['AUTHOR_PASSWORD', ...KEYS].filter(name => !secrets[name]?.trim());
   if (lacking.length) fs.rmSync(path.dirname(page), { recursive: true });

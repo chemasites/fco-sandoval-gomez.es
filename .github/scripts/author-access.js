@@ -12,7 +12,7 @@ const config = fs.readFileSync(path.join(project, 'config.toml'), 'utf8');
 const setting = name => new RegExp(`^${name} = "(.+)"$`, 'm').exec(config)[1];
 const SITE = setting('repository');
 const [DRAFTS] = setting('drafts_repository').split('#');
-const PAGE = `${setting('base_url')}/escribir/`;
+const PAGE = `${setting('base_url')}/admin/`;
 
 // Anyone can download the sealed page and try passwords on it.
 const SHORTEST = 16;
@@ -101,7 +101,7 @@ const paste = () => execFileSync('pbpaste').toString().trim();
 
 // A window of the Mac: what is typed there reaches neither the terminal nor the history.
 function askInWindow(words) {
-  const dialog = `text returned of (display dialog "${words}" with title "Contraseña de /escribir/" default answer "" with hidden answer buttons {"Cancelar", "Aceptar"} default button 2 cancel button 1)`;
+  const dialog = `text returned of (display dialog "${words}" with title "Contraseña de /admin/" default answer "" with hidden answer buttons {"Cancelar", "Aceptar"} default button 2 cancel button 1)`;
   try {
     return execFileSync('osascript', ['-e', dialog], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
   } catch {

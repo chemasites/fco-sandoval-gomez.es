@@ -36,13 +36,13 @@ Posts published before September 2026 keep `aliases` for their old `/en/` and
 
 ### The author's page
 
-`/escribir/` is where the author writes, publishes and corrects posts without
+`/admin/` is where the author writes, publishes and corrects posts without
 seeing GitHub. It opens with a password. To try it on your computer, with a fake
 GitHub and a copy of the project:
 
 ```bash
 npm ci --prefix .github/scripts
-node .github/scripts/author-demo.cjs   # http://localhost:1112/escribir/
+node .github/scripts/author-demo.cjs   # http://localhost:1112/admin/
 ```
 
 - Drafts are saved as he types, in the branch `borradores` of the private repository

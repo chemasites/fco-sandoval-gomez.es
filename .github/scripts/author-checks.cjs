@@ -25,7 +25,7 @@ runChecks(async () => {
   const ready = page => page.waitForFunction(() => document.querySelector('.desk-notice')?.textContent === '');
   const visit = async (page, hash = '') => {
     await page.goto('about:blank');
-    await page.goto(`${origin}/escribir/${hash}`);
+    await page.goto(`${origin}/admin/${hash}`);
     await ready(page);
   };
   const saved = page => page.waitForFunction(() => document.querySelector('.desk-saved').textContent === 'Guardado');

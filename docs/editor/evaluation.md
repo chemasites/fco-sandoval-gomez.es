@@ -1,6 +1,6 @@
 # Browser editor evaluation
 
-> Decided on 31 December 2026: none of the products below. The site has its own author's page (`/escribir/`, see `README.md`). The publishing workflow already had the validation, the photo handling and the error messages, so the page only had to write, preview and send. This evaluation stays as the record of what was compared.
+> Decided on 31 December 2026: none of the products below. The site has its own author's page (`/admin/`, see `README.md`). The publishing workflow already had the validation, the photo handling and the error messages, so the page only had to write, preview and send. This evaluation stays as the record of what was compared.
 
 Pages CMS is the best first candidate for making this site's article editing easier. It can provide a list of articles, separate metadata fields, and image uploads while leaving Zola, Markdown files, Git history, and page addresses in place. Decap becomes more attractive if a formal editorial review queue is needed. The current GitHub forms remain useful after the reliability fixes.
 

@@ -40,7 +40,7 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000 } = {}) {
     builds += 1;
     const next = path.join(work, `public-${builds}`);
     await promisify(execFile)('zola', ['build', '--base-url', origin, '--output-dir', next, '--force'], { cwd: work });
-    const page = path.join(next, 'escribir/index.html');
+    const page = path.join(next, 'admin/index.html');
     const html = Object.entries(QUICK).reduce((text, [name, wait]) => text.replace(new RegExp(`data-${name}="?\\d+"?`), `data-${name}="${wait}"`), fs.readFileSync(page, 'utf8'));
     fs.writeFileSync(page, html.replaceAll('https://api.github.com', `${origin}/github`).replace('AUTHOR_ISSUES_TOKEN', KEYS.site).replace('AUTHOR_DRAFTS_TOKEN', KEYS.drafts));
     current = next;
@@ -160,7 +160,7 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000 } = {}) {
 if (require.main === module) {
   const [port = '1112', host] = process.argv.slice(2);
   startDemo({ port: Number(port), host }).then(({ origin, close }) => {
-    console.log(`${origin}/escribir/`);
+    console.log(`${origin}/admin/`);
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => close().then(() => process.exit()));
   });
 }

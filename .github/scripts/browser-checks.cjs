@@ -13,14 +13,14 @@ const server = http.createServer((request, response) => sendAsset(response, root
 // The author's page as it is deployed: sealed, and open only with the password. What is inside has its own author-checks.cjs.
 async function checkLock(origin, context) {
   const html = name => moved(fs.readFileSync(path.join(root, name, 'index.html'), 'utf8'));
-  const body = sealPage(html('escribir'), html('clave'), deriveKey('año de zaguán y forja'));
+  const body = sealPage(html('admin'), html('clave'), deriveKey('año de zaguán y forja'));
   assert.doesNotMatch(body, /TOKEN/, 'The keys travel sealed');
   const page = await (await context({ viewport: { width: 390, height: 844 } })).newPage();
-  await page.route(origin + '/escribir/', route => route.fulfill({ contentType: 'text/html', body }));
+  await page.route(origin + '/admin/', route => route.fulfill({ contentType: 'text/html', body }));
   const password = page.locator('#door-password');
   const desk = page.locator('.desk');
 
-  await page.goto(origin + '/escribir/');
+  await page.goto(origin + '/admin/');
   await password.fill('otra');
   await password.press('Enter');
   await page.getByText('Contraseña incorrecta.').waitFor();
@@ -36,6 +36,9 @@ async function checkLock(origin, context) {
   await page.reload();
   await desk.waitFor();
   assert.equal(await password.count(), 0, 'A browser that opened it once does not ask again');
+  await page.goto(origin + '/escribir/');
+  await page.waitForURL(origin + '/admin/');
+  await desk.waitFor();
 }
 
 async function checkAnnex(origin, context) {
