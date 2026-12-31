@@ -15,5 +15,9 @@ runs:
         ssh-key: ${{ inputs.deploy-key }}
         persist-credentials: false
         path: .annex
-    - run: cp -R .annex/data .annex/static .
+    # Only these: the author's page can write in that repository.
+    - run: |
+        mkdir -p data static
+        cp .annex/data/anexo-tesis.json data/
+        cp -R .annex/static/anexo-tesis static/
       shell: bash

@@ -34,6 +34,48 @@ No workflow calls an AI or translation service. Translate static pages by hand.
 Posts published before September 2026 keep `aliases` for their old `/en/` and
 `/it/` URLs, so shared links still land on the Spanish post.
 
+### The author's page
+
+`/escribir/` is where the author writes, publishes and corrects every post,
+without seeing GitHub. It opens with a password. Try it on your computer, with a
+GitHub that lives in memory and publishes to a copy of the project:
+
+```bash
+npm ci --prefix .github/scripts
+node .github/scripts/author-demo.cjs   # http://localhost:1112/escribir/
+```
+
+How it works:
+
+- What he writes is saved as he types in the private repository of the thesis annex,
+  `Chemaclass/fco-sandoval-gomez-anexo`, on its branch `borradores` (`textos/` and
+  `fotos/`). He can go on from any device, and nobody else sees it.
+- Publishing creates or edits an issue in this repository, with the same text as
+  GitHub's form. `crear-contenido.yml` turns it into a post, copies its photos and
+  deploys. The page takes its fields from `.github/ISSUE_TEMPLATE/`.
+- Taking a post off the site sets `draft = true` in its file. Publishing it again
+  brings it back to the same address.
+
+The deploy puts two GitHub keys into the page and encrypts it
+(`.github/scripts/lock-page.js`). It needs three repository secrets. If one is
+missing, the page is left out and the rest of the site is deployed.
+
+| Secret | What it is |
+| --- | --- |
+| `AUTHOR_PASSWORD` | Four random words or more: anyone can download the encrypted page and try passwords on it. |
+| `AUTHOR_DRAFTS_TOKEN` | Fine-grained token with access to the annex repository only. Permission: Contents, read and write. |
+| `AUTHOR_ISSUES_TOKEN` | Fine-grained token with access to this repository only. Permission: Issues, read and write. |
+
+Whoever has the password can publish posts and read the drafts, but cannot change
+the code or the thesis annex: a rule in the annex repository closes its `main` to
+direct pushes. Keep that rule. To take the access back, delete both tokens in GitHub.
+
+Create the tokens for a year: GitHub sends an email before they expire. After
+changing any of the three secrets, run the "Build and deploy GH Pages" workflow.
+
+`static/js/vendor/prosemirror.js` is the text editor library. `npm run vendor` in
+`.github/scripts` builds it again.
+
 ### Thesis annex
 
 `/anexo-tesis/` is a page-turning book, linked from a QR code printed in the

@@ -48,7 +48,8 @@ def check():
             posts += 1
             continue
         fields, body = read_page(source)
-        if fields.get('draft'):
+        # The author's page is for him alone.
+        if fields.get('draft') or fields.get('extra', {}).get('spanish_only'):
             continue
         for language in ('en', 'it'):
             target = source.with_suffix(f'.{language}.md')

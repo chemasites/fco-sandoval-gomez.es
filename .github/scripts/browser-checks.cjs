@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const { deriveKey, sealPage } = require('./lock-page');
 const root = path.resolve(process.argv[2] || 'public');
 const types = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.pdf': 'application/pdf' };
 function asset(url) {
@@ -18,6 +19,35 @@ const server = http.createServer((req, res) => {
   if (fs.existsSync(file)) res.end(fs.readFileSync(file)); else { res.statusCode = 404; res.setHeader('Content-Type', 'text/html'); res.end(fs.readFileSync(path.join(root, '404.html'))); }
 });
 const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+
+// The author's page as it is deployed: sealed, and open only with the password. What is inside has its own author-checks.cjs.
+async function checkLock(origin, context) {
+  const html = name => fs.readFileSync(path.join(root, name, 'index.html'), 'utf8');
+  const body = sealPage(html('escribir'), html('clave'), deriveKey('año de zaguán y forja'));
+  assert.doesNotMatch(body, /TOKEN/, 'The keys travel sealed');
+  const page = await (await context({ viewport: { width: 390, height: 844 } })).newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(origin + '/escribir/', route => route.fulfill({ contentType: 'text/html', body }));
+  const password = page.locator('#door-password');
+  const desk = page.locator('.desk');
+
+  await page.goto(origin + '/escribir/');
+  await password.fill('otra');
+  await password.press('Enter');
+  await page.getByText('Contraseña incorrecta.').waitFor();
+  assert.equal(await desk.count(), 0);
+  // As a Mac may write it, and with the space that phones add.
+  await password.fill('año de zaguán y forja '.normalize('NFD'));
+  await password.press('Enter');
+  await desk.waitFor();
+  await page.locator('.menu-toggle').click();
+  assert.equal(await page.locator('.menu-toggle').getAttribute('aria-expanded'), 'true', 'The scripts of the site run after opening');
+  await page.reload();
+  await desk.waitFor();
+  assert.equal(await password.count(), 0, 'A browser that opened it once does not ask again');
+  assert.deepEqual(errors, []);
+}
 
 async function checkAnnex(origin, context) {
   const url = origin + '/anexo-tesis/';
@@ -251,6 +281,8 @@ async function checkAnnex(origin, context) {
       assert.equal(await phone.locator('.annex-viewer, .annex-download').count(), 0);
     }
 
+    await checkLock(origin, context);
+
     if (process.env.SCREENSHOT_DIR) {
       fs.mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
       await phone.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, 'mobile.png'), fullPage: true });
@@ -258,6 +290,6 @@ async function checkAnnex(origin, context) {
       await page.screenshot({ path: path.join(process.env.SCREENSHOT_DIR, 'desktop-dark.png'), fullPage: true });
     }
     assert.deepEqual(errors, [], 'No uncaught browser errors');
-    console.log('Browser checks passed: search, dialogs, mobile, responsive images, no-JS images, loading failure, Spanish-only posts in EN/IT, retired post URLs, 404 and thesis annex (' + (published ? 'book' : 'notice only') + ').');
+    console.log('Browser checks passed: search, dialogs, mobile, responsive images, no-JS images, loading failure, Spanish-only posts in EN/IT, retired post URLs, 404, the door of the author page and thesis annex (' + (published ? 'book' : 'notice only') + ').');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());

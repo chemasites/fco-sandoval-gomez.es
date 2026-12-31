@@ -14,8 +14,9 @@ Where things are:
 - `templates/`: pages, `components/`, `partials/`
 - `sass/style.scss`: the only stylesheet
 - `config.toml`: site config and all UI strings
-- `.github/scripts/`: checks, and the code that turns issue forms into posts
-- `GUIA.md`: the author's guide to publishing through issue forms, in Spanish
+- `static/js/escribir/`: the page where the author writes; `node .github/scripts/author-demo.cjs` runs it with a pretend GitHub
+- `.github/scripts/`: checks, and the code that turns what the author sends into posts
+- `GUIA.md`: the author's guide to his page, in Spanish
 
 Read the matching rule before editing: `.agnostic-ai/rules/content-and-translations.md` for content and UI strings, `.agnostic-ai/rules/templates-and-styles.md` for templates and SCSS.
 

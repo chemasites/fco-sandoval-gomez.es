@@ -65,6 +65,13 @@ jobs:
       - name: Write llms.txt
         run: python3 .github/scripts/generate-llms.py
 
+      - name: Lock the author's page
+        env:
+          AUTHOR_PASSWORD: ${{ secrets.AUTHOR_PASSWORD }}
+          AUTHOR_DRAFTS_TOKEN: ${{ secrets.AUTHOR_DRAFTS_TOKEN }}
+          AUTHOR_ISSUES_TOKEN: ${{ secrets.AUTHOR_ISSUES_TOKEN }}
+        run: node .github/scripts/lock-page.js
+
       - name: Verify requested page is in the artifact
         if: inputs.content_path != ''
         env:
@@ -113,6 +120,7 @@ jobs:
             const deployed = process.env.DEPLOYED === 'true';
             const result = publicationStatus({
               deployed,
+              withdrawn: !process.env.CONTENT_PATH,
               pageUrl: deployed ? new URL(process.env.CONTENT_PATH, process.env.PAGE_URL.replace(/\/?$/, '/')).href : '',
               runUrl: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             });

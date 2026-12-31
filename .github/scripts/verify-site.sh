@@ -41,10 +41,13 @@ step "Script tests"
 npm test --prefix "$scripts" -- --runInBand
 
 if $browser; then
-  step "Browser checks"
+  step "Browser checks, and the author's page from end to end"
   chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   if [ -z "${BROWSER_EXECUTABLE:-}" ] && [ -x "$chrome" ]; then export BROWSER_EXECUTABLE="$chrome"; fi
-  node "$scripts/browser-checks.cjs" "$tmp/public"
+  node "$scripts/author-checks.cjs" > "$tmp/author.log" 2>&1 & author=$!
+  node "$scripts/browser-checks.cjs" "$tmp/public" || { kill "$author" 2>/dev/null; exit 1; }
+  wait "$author" || { cat "$tmp/author.log"; exit 1; }
+  tail -1 "$tmp/author.log"
 fi
 
 echo "All checks passed"

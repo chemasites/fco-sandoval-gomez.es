@@ -1640,6 +1640,7 @@ blockquote {
     align-items: center;
     gap: 0.5rem;
     padding: 1rem 2rem;
+    font-family: inherit;
     font-size: 1rem;
     font-weight: 500;
     border: none;
@@ -3687,5 +3688,1169 @@ dialog.lightbox {
 
     .is-zoomed .annex-status {
         opacity: 0;
+    }
+}
+
+// The door to the author's page: a frame that stands on the street.
+.door {
+    display: grid;
+    grid-template-rows: 1fr auto minmax(4rem, 20svh);
+    justify-items: center;
+    min-height: 100svh;
+
+    main {
+        position: relative;
+        grid-row: 2;
+        width: min(100% - 2.5rem, 22rem);
+        padding: 2rem 1.75rem;
+        border: 1px solid var(--color-text);
+        border-bottom: 0;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            width: 100vw;
+            border-top: 1px solid var(--color-text);
+            transform: translateX(-50%);
+        }
+
+        > a {
+            @extend %mono;
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            color: var(--color-text-light);
+        }
+    }
+
+    h1 {
+        margin: 0.5rem 0 2rem;
+        font-size: 2rem;
+    }
+
+    form {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    input {
+        width: 100%;
+        min-height: 48px;
+        padding: 0 0.9rem;
+        font: inherit;
+        color: inherit;
+        background: var(--color-bg-light);
+        border: 1px solid var(--color-text-light);
+        border-radius: 0;
+
+        &:focus-visible {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 2px;
+        }
+    }
+
+    .btn {
+        justify-content: center;
+    }
+
+    p {
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--color-text-light);
+    }
+
+    .door-help,
+    noscript {
+        grid-row: 2;
+    }
+}
+
+// The author's page: a desk with his texts, and the sheet where he writes one.
+%desk-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    font-family: $font-sans;
+    font-size: 0.9375rem;
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--color-text);
+    white-space: nowrap;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 0;
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--color-text);
+    }
+
+    &[aria-pressed='true'],
+    &[aria-expanded='true'] {
+        color: var(--color-bg);
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
+%desk-plain-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--color-accent);
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-accent-light);
+    }
+}
+
+// 1rem at least: an iPhone zooms the page into any smaller field.
+%desk-input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 0.8rem;
+    font-family: $font-sans;
+    font-size: 1rem;
+    font-style: normal;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-text-light);
+    border-radius: 0;
+
+    &::placeholder {
+        color: var(--color-text-light);
+        opacity: 1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 1px;
+    }
+}
+
+%desk-written {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-bottom: 1px dashed var(--color-text-light);
+    border-radius: 0;
+
+    &::placeholder {
+        color: var(--color-text-light);
+        opacity: 1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 3px;
+    }
+
+    &[aria-invalid='true'] {
+        border-bottom: 2px solid var(--color-accent);
+    }
+}
+
+.desk {
+    padding-bottom: 5rem;
+
+    [hidden],
+    .is-out {
+        display: none;
+    }
+
+    .desk-home h2 {
+        margin: 3.5rem 0 1rem;
+        font-size: 1.75rem;
+    }
+
+    summary:focus-visible,
+    select:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 3px;
+    }
+
+    label.desk-pick {
+        @extend %desk-button;
+
+        &:focus-within {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 2px;
+        }
+
+        input {
+            @include visually-hidden;
+        }
+    }
+}
+
+.desk-top {
+    padding-top: clamp(3rem, 6vw, 5rem);
+
+    h1 {
+        margin: 0 0 1rem;
+    }
+
+    p {
+        max-width: 56ch;
+        margin: 0;
+        font-size: 1.0625rem;
+        color: var(--color-text-light);
+    }
+}
+
+.desk-new {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0 2rem;
+    margin-top: 2.5rem;
+
+    a {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 1rem 2.25rem 1.25rem 0;
+        border-top: 1px solid var(--color-primary);
+
+        &::after {
+            content: '+';
+            position: absolute;
+            top: 0.7rem;
+            right: 0.25rem;
+            font-family: $font-serif;
+            font-size: 1.75rem;
+            font-weight: 300;
+            line-height: 1;
+            color: var(--color-accent);
+        }
+
+        &:hover strong {
+            color: var(--color-accent);
+        }
+    }
+
+    strong {
+        font-family: $font-serif;
+        font-size: 1.5rem;
+        font-weight: 400;
+        line-height: 1.2;
+    }
+
+    span {
+        font-size: 0.9375rem;
+        color: var(--color-text-light);
+    }
+}
+
+.desk-notice {
+    margin: 1.5rem 0 0;
+    color: var(--color-text-light);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.desk-empty {
+    color: var(--color-text-light);
+}
+
+.desk-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 0 1.25rem;
+        min-height: 4rem;
+        padding: 0.75rem 0;
+        border-top: 1px solid var(--color-border);
+
+        &:last-child {
+            border-bottom: 1px solid var(--color-border);
+        }
+    }
+
+    img {
+        flex: none;
+        width: 5.5rem;
+        aspect-ratio: 3 / 2;
+        object-fit: cover;
+    }
+
+    h3 {
+        margin: 0;
+        font-size: 1.25rem;
+        line-height: 1.3;
+    }
+
+    p {
+        margin: 0.2rem 0 0;
+        font-size: 0.9375rem;
+        color: var(--color-text-light);
+    }
+
+    li > a {
+        @extend %desk-plain-button;
+    }
+
+    [data-state='waiting'] p::before {
+        content: '';
+        display: inline-block;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-right: 0.5rem;
+        background: var(--color-accent);
+        animation: desk-pulse 1.6s ease-in-out infinite alternate;
+    }
+
+    [data-state='failed'] p {
+        font-weight: 500;
+        color: var(--color-text);
+    }
+}
+
+@keyframes desk-pulse {
+    from { opacity: 0.25; }
+    to { opacity: 1; }
+}
+
+.desk-row {
+    flex: 1;
+    min-width: 0;
+}
+
+.desk-find {
+    display: grid;
+    max-width: 26rem;
+    margin-bottom: 1.5rem;
+
+    label {
+        @extend %label;
+        color: var(--color-text-light);
+    }
+
+    input {
+        min-height: 44px;
+        padding: 0.5rem 0;
+        font: inherit;
+        color: var(--color-text);
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--color-text-light);
+        border-radius: 0;
+
+        &::placeholder {
+            color: var(--color-text-light);
+            opacity: 1;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 4px;
+        }
+    }
+}
+
+.desk-found {
+    @extend %mono;
+    flex-basis: 100%;
+    min-height: 1.5rem;
+    margin: 0.5rem 0 0;
+    color: var(--color-text-light);
+}
+
+.desk-web summary {
+    padding: 1rem 0;
+    font-family: $font-serif;
+    font-size: 1.375rem;
+    border-top: 1px solid var(--color-border);
+    cursor: pointer;
+
+    span {
+        @extend %mono;
+        color: var(--color-text-light);
+    }
+}
+
+.desk-bar {
+    position: sticky;
+    top: $header-height;
+    z-index: 5;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+
+    .container {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 0.75rem;
+        min-height: 3.5rem;
+    }
+
+    .btn {
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 1.25rem;
+        font: inherit;
+        font-weight: 500;
+        white-space: nowrap;
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+    }
+}
+
+.desk-back {
+    @extend %desk-plain-button;
+    white-space: nowrap;
+
+    &::before {
+        content: '←';
+        margin-right: 0.4rem;
+    }
+}
+
+.desk-saved {
+    @extend %mono;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: var(--color-text-light);
+}
+
+.desk-preview,
+.desk-uncover,
+.desk-link button,
+.desk-discard,
+.desk-photo > button {
+    @extend %desk-button;
+}
+
+.desk-message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem max(2rem, (100% - $max-width-wide) / 2);
+    background: var(--color-bg-light);
+    border-top: 1px solid var(--color-accent);
+
+    p {
+        flex: 1 1 16rem;
+        margin: 0;
+    }
+
+    a:not(.btn) {
+        @extend %desk-plain-button;
+    }
+
+    .btn {
+        min-height: 44px;
+        padding: 0 1.25rem;
+    }
+
+    &[data-tone='wait']::after {
+        content: '';
+        flex-basis: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--color-accent), transparent) 0 0 / 40% 100% no-repeat var(--color-border);
+        animation: desk-wait 1.8s ease-in-out infinite alternate;
+    }
+
+    &[data-tone='done'] {
+        padding-top: 1.5rem;
+        padding-bottom: 1.75rem;
+        animation: desk-done 0.7s ease-out;
+
+        p {
+            flex-basis: 100%;
+            margin-bottom: 0.5rem;
+            font-family: $font-serif;
+            font-size: 1.625rem;
+            font-weight: 300;
+            line-height: 1.2;
+        }
+    }
+}
+
+@keyframes desk-wait {
+    to { background-position: 100% 0; }
+}
+
+@keyframes desk-done {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+}
+
+.desk-fact {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+
+    > span {
+        @include visually-hidden;
+    }
+
+    select,
+    input {
+        @extend %desk-written;
+        min-height: 44px;
+        padding: 0.35rem 0;
+    }
+
+    select {
+        max-width: 100%;
+        padding-right: 1.4rem;
+        text-transform: inherit;
+        appearance: none;
+        cursor: pointer;
+    }
+}
+
+.desk-fact-category::after {
+    content: '▾';
+    position: absolute;
+    right: 0.2rem;
+    pointer-events: none;
+}
+
+.desk-fact-date {
+    cursor: pointer;
+
+    b {
+        padding: 0.35rem 0;
+        font-weight: 400;
+        border-bottom: 1px dashed var(--color-text-light);
+    }
+
+    b:empty::before {
+        content: 'Fecha: el día que lo publiques';
+    }
+
+    input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    &:focus-within b {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 3px;
+    }
+}
+
+.desk-sheet .post-meta {
+    align-items: center;
+}
+
+.desk-place {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+
+    label:first-child {
+        flex: 0 1 20rem;
+    }
+
+    input {
+        width: 100%;
+    }
+}
+
+.desk-title,
+.desk-excerpt {
+    @extend %desk-written;
+    display: block;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    text-align: inherit;
+    border-bottom-color: transparent;
+    resize: none;
+    field-sizing: content;
+
+    &:focus-visible {
+        outline: none;
+        border-bottom-color: var(--color-text-light);
+    }
+}
+
+.desk-card-name {
+    @extend %label;
+    margin: clamp(2rem, 5vw, 3.5rem) 0 0;
+    color: var(--color-text-light);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.desk-fields {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+
+    &:empty {
+        display: none;
+    }
+
+    span {
+        @extend %label;
+        display: block;
+        margin-bottom: 0.4rem;
+        color: var(--color-text-light);
+    }
+
+    input {
+        @extend %desk-input;
+    }
+}
+
+// A card of Investigación or Publicaciones: it has no page of its own, so he fills in the card.
+.desk-sheet.is-card {
+    .article-header {
+        display: block;
+        max-width: 46rem;
+        margin-top: 1rem;
+        padding: 1rem clamp(1.25rem, 3vw, 2rem) 2rem;
+        background: var(--color-bg-light);
+        border: 1px solid var(--color-border);
+        border-top-color: var(--color-primary);
+    }
+
+    h1 {
+        margin: 0.5rem 0 0.75rem;
+        font-size: clamp(1.5rem, 2vw + 1rem, 2rem);
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+    }
+
+    .article-excerpt {
+        font-family: $font-sans;
+        font-size: 1rem;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 1.6;
+    }
+
+    .desk-place {
+        margin-top: 0.75rem;
+    }
+}
+
+.desk-cover {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+
+    .article-hero {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+
+    &:not(:has(.article-hero:not([hidden]))) {
+        padding: 1rem 1.25rem;
+        border: 1px dashed var(--color-text-light);
+    }
+}
+
+.desk-cover-note {
+    flex: 1 1 14rem;
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--color-text-light);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.desk-writing {
+    max-width: $max-width-prose;
+    margin-left: 280px;
+
+    .article-body {
+        margin-left: 0;
+    }
+}
+
+.desk-tools {
+    position: sticky;
+    top: calc($header-height + 3.5rem + 1px);
+    z-index: 4;
+    display: flex;
+    margin-bottom: 1.5rem;
+    padding: 0.5rem 0;
+    overflow-x: auto;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+    scrollbar-width: none;
+
+    > * {
+        flex: none;
+        margin-right: -1px;
+    }
+
+    button {
+        @extend %desk-button;
+    }
+
+    i,
+    svg {
+        display: none;
+    }
+
+    i {
+        width: 1.25rem;
+        font-family: $font-serif;
+        font-size: 1.375rem;
+        font-style: normal;
+        line-height: 1;
+        text-align: center;
+    }
+
+    [data-run='bold'] i {
+        font-family: $font-sans;
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+
+    [data-run='italic'] i {
+        font-style: italic;
+    }
+
+    [data-run='quote'] i {
+        font-size: 2rem;
+        line-height: 0.6;
+        transform: translateY(0.35rem);
+    }
+
+    svg {
+        flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .desk-pick svg {
+        display: block;
+    }
+
+    [data-run='undo'] {
+        margin-right: 0;
+        margin-left: auto;
+    }
+}
+
+.desk-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: -0.5rem 0 1.5rem;
+
+    label {
+        @extend %label;
+        width: 100%;
+        color: var(--color-text-light);
+    }
+
+    input {
+        @extend %desk-input;
+        flex: 1 1 14rem;
+    }
+}
+
+.desk-body .ProseMirror {
+    min-height: 40vh;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+
+    &:focus {
+        outline: none;
+    }
+
+    &[data-placeholder]::before {
+        content: attr(data-placeholder);
+        float: left;
+        height: 0;
+        color: var(--color-text-light);
+        pointer-events: none;
+    }
+
+    [data-placeholder]::after {
+        content: none;
+    }
+
+    > :first-child {
+        margin-top: 0;
+    }
+}
+
+.desk-photo {
+    position: relative;
+    // What a photo has on the site: its own margin inside the one of a paragraph.
+    margin: 3.25rem 0;
+    cursor: pointer;
+    // Safari paints a chosen photo and its buttons as selected text.
+    -webkit-user-select: none;
+    user-select: none;
+
+    ::selection {
+        background: transparent;
+    }
+
+    // Inside the block with text beside it, the photo is cut to the frame: an outline drawn outwards would be cut too.
+    &.is-selected::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 3px solid var(--color-accent);
+        pointer-events: none;
+    }
+
+    &[data-state='sending'] > img {
+        opacity: 0.6;
+    }
+
+    > button {
+        position: absolute;
+        bottom: 0.6rem;
+        right: 0.6rem;
+    }
+}
+
+.desk-photo-state {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    max-width: calc(100% - 1.2rem);
+    padding: 0.35rem 0.6rem;
+    font-family: $font-sans;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    color: var(--color-text);
+    background: var(--color-bg);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.desk-photo-tools,
+.desk-photo-alt {
+    display: none;
+    position: absolute;
+    left: 0.6rem;
+    z-index: 1;
+
+    .is-selected > &,
+    .desk-photo:focus-within > & {
+        display: flex;
+    }
+}
+
+.desk-photo-tools {
+    top: 0.6rem;
+    right: 0.6rem;
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+
+    button {
+        @extend %desk-button;
+        min-width: 44px;
+        margin-right: -1px;
+        padding: 0 0.6rem;
+    }
+
+    svg {
+        width: 1.5rem;
+        height: 1.5rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+    }
+
+    .desk-photo-remove {
+        margin-left: 0.5rem;
+    }
+}
+
+.desk-photo-alt {
+    @extend %desk-input;
+    -webkit-user-select: text;
+    user-select: text;
+
+    &:focus::selection {
+        background: var(--color-highlight);
+    }
+
+    bottom: 0.6rem;
+    width: calc(100% - 1.2rem);
+    min-height: 44px;
+}
+
+.desk-kept {
+    margin: 1.5rem 0;
+    padding: 0.75rem;
+    font-family: $font-sans;
+    font-size: 0.9375rem;
+    color: var(--color-text-light);
+    border: 1px dashed var(--color-text-light);
+}
+
+.desk-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.75rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+
+    &:not(:has(> :not([hidden]))) {
+        display: none;
+    }
+}
+
+.desk-live,
+.desk-withdraw {
+    @extend %desk-plain-button;
+}
+
+.desk.is-preview {
+    .desk-tools,
+    .desk-link,
+    .desk-details,
+    .desk-photo-tools,
+    .desk-photo-alt,
+    .desk-uncover,
+    .desk-cover-note,
+    label.desk-pick,
+    .desk-fact-category::after,
+    .desk-place input:placeholder-shown {
+        display: none;
+    }
+
+    .desk-cover {
+        padding: 0;
+        border: 0;
+    }
+
+    .desk-fact {
+        pointer-events: none;
+
+        select,
+        input,
+        b {
+            border-bottom-color: transparent;
+        }
+    }
+
+    .desk-photo {
+        cursor: default;
+
+        &::after {
+            content: none;
+        }
+    }
+}
+
+@media (max-width: 1100px) {
+    .desk-writing {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 699px) {
+    // Writing on a phone: the keyboard takes half the screen, so the site's own header steps aside.
+    .is-writing {
+        .site-header {
+            display: none;
+        }
+
+        main {
+            padding-top: 0;
+        }
+    }
+
+    .desk-bar {
+        top: 0;
+
+        .container {
+            gap: 0 0.5rem;
+            padding: 0 1rem;
+        }
+
+        .btn {
+            padding: 0 0.8rem;
+        }
+    }
+
+    .desk-message {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .desk-back {
+        justify-content: center;
+        min-width: 44px;
+        margin-left: -0.6rem;
+
+        &::before {
+            margin: 0;
+            font-size: 1.375rem;
+        }
+
+        span {
+            @include visually-hidden;
+        }
+    }
+
+    .desk-preview {
+        padding: 0 0.6rem;
+    }
+
+    // "Seguir escribiendo" does not fit beside Publicar: the saved line goes under the buttons.
+    .is-preview .desk-saved[data-state] {
+        order: 5;
+        flex-basis: 100%;
+        padding-bottom: 0.5rem;
+    }
+
+    .is-preview .desk-back {
+        margin-right: auto;
+    }
+
+    // A long warning takes a line of its own under the buttons.
+    .desk-saved:not([data-state='saved'], [data-state='waiting'], [data-state='']) {
+        order: 5;
+        flex-basis: 100%;
+        padding-bottom: 0.5rem;
+    }
+
+    .desk-tools {
+        top: calc(3.5rem + 1px);
+        margin: 0 -1rem 1.25rem;
+        padding: 0.35rem 0.5rem;
+
+        .desk & > * {
+            flex: 1 0 44px;
+            min-width: 0;
+            padding: 0;
+        }
+
+        i,
+        svg {
+            display: block;
+        }
+
+        span {
+            @include visually-hidden;
+        }
+
+        [data-run='undo'] {
+            margin-left: 0;
+        }
+    }
+
+    .desk-list li {
+        flex-wrap: wrap;
+    }
+
+    .desk-open li > a[aria-hidden] {
+        display: none;
+    }
+
+    .desk-web .desk-row {
+        flex-basis: 100%;
+    }
+
+    .desk-web .desk-thumb + .desk-row {
+        flex-basis: calc(100% - 7rem);
+    }
+
+    // The drafts must show without scrolling.
+    .desk-new {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 1.25rem;
+        margin-top: 1.75rem;
+
+        a {
+            padding: 0.8rem 1.6rem 0.8rem 0;
+        }
+
+        strong {
+            font-size: 1.1875rem;
+        }
+
+        span {
+            display: none;
+        }
+    }
+
+    .desk-publish span {
+        display: none;
+    }
+}
+
+// Eight tools do not fit: the last one is cut and fades, to say that the row moves.
+@media (max-width: 367px) {
+    .desk-saved[data-state] {
+        order: 5;
+        flex-basis: 100%;
+        padding-bottom: 0.5rem;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .desk-tools {
+        mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+
+        .desk & > * {
+            flex: none;
+            width: 46px;
+        }
     }
 }

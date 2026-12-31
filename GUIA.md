@@ -1,178 +1,40 @@
-# Guia para crear contenido
+# Guía para publicar en la web
 
-Esta guia explica como crear nuevo contenido en la web usando GitHub.
+Todo se hace desde una página: **https://fco-sandoval-gomez.es/escribir/**. Se abre con contraseña. Guárdala en favoritos o en la pantalla de inicio del móvil.
 
----
+## Escribir algo nuevo
 
-## Como crear contenido nuevo
+1. Elige qué quieres crear: artículo, trabajo, investigación o publicación.
+2. Escribe el título, el resumen y el texto. También puedes pegarlo desde Word.
+3. Elige la categoría, encima del título. En un trabajo, añade también el lugar y el año.
+4. Toca **Vista previa** para verlo como lo verán los lectores.
+5. Toca **Publicar**. En unos 2 minutos está en la web.
 
-### Paso 1: Abrir el formulario
+El texto se guarda solo mientras escribes y aparece en todos tus dispositivos: puedes empezar en el móvil y terminar en el ordenador. Hasta que lo publicas, nadie más lo ve.
 
-**Enlace directo:** https://github.com/chemasites/fco-sandoval-gomez.es/issues/new/choose
+## Fotos
 
-O manualmente:
-1. Abre el repositorio en GitHub
-2. Haz clic en la pestana **Issues** (arriba)
-3. Haz clic en el boton verde **New issue**
+- **Añadir:** toca **Foto**, arrastra la imagen al texto o pégala. No hace falta reducirla antes.
+- **Colocar:** toca la foto y usa sus botones para ponerla a lo ancho, a la izquierda o a la derecha del texto. En los lados, el párrafo siguiente queda junto a ella.
+- **Portada:** sale en la tarjeta y en la cabecera. Si no añades una, se usa la primera foto del texto.
+- **Describir:** toca la foto y escribe en una frase lo que se ve, para quien no puede verla.
 
-### Paso 2: Elegir el tipo de contenido
+## Editar o quitar algo publicado
 
-Veras 4 opciones:
-- **Nuevo Articulo** - Para reflexiones y articulos de opinion
-- **Nueva Investigacion** - Para publicaciones academicas
-- **Nuevo Trabajo** - Para proyectos de arquitectura
-- **Nueva Publicacion** - Para enlaces a articulos externos
+- **Editar:** busca el texto en **Publicado** y toca **Editar**. Los lectores ven los cambios cuando vuelves a publicar. La dirección de la página sigue siendo la misma aunque cambies el título.
+- **Quitar:** abre el texto y toca **Quitar de la web**, abajo del todo. Pasa a tus borradores. Si lo publicas otra vez, vuelve a la misma dirección y con la misma fecha.
 
-Haz clic en **Get started** junto al tipo que quieras crear.
+## Si algo falla
 
-### Paso 3: Rellenar el formulario
+- **No ves los cambios en la web:** espera 2 minutos y abre el texto con el enlace **Ver**, que muestra siempre la última versión.
+- **Te quedas sin conexión:** sigue escribiendo. Se guarda en ese dispositivo y se envía cuando vuelve la conexión.
+- **Un borrador sale dos veces, la segunda como "otra versión":** lo has editado en dos dispositivos a la vez. Quédate con una y borra la otra.
+- **Has olvidado la contraseña, o la página dice que solo guarda en ese dispositivo:** avisa a Chema.
 
-1. Rellena los campos del formulario
-2. **Para imagenes**: Arrastra la imagen directamente al campo "Imagen destacada"
-3. Haz clic en el boton verde **Submit new issue**
+Los textos se publican solo en español. El menú y las páginas fijas están también en inglés e italiano.
 
-### Paso 4: Esperar
+## Publicar sin esta página
 
-El sistema valida el contenido y despliega la web. El contenido se publica en español, sin traducciones.
-- Recibirás un comentario con el enlace cuando termine el despliegue.
-- El issue se cierra cuando la publicación está confirmada.
-- Si algo falla, el comentario te dice qué campo corregir. Edita el formulario y guarda: se vuelve a intentar solo. No abras otro formulario.
+Si la página no funciona, usa los [formularios de GitHub](https://github.com/chemasites/fco-sandoval-gomez.es/issues/new/choose). Ahí el formato se escribe con signos: `## ` al principio de la línea para un título, `**negrita**`, `*cursiva*` y una línea en blanco entre párrafos. Las fotos se arrastran al punto del texto donde van. Cuando esté publicado, recibirás un comentario con el enlace.
 
----
-
-## Tipos de contenido
-
-### Articulos (`/articulos`)
-
-Reflexiones y articulos de opinion sobre arquitectura y patrimonio.
-
-| Campo            | Descripcion                                    | Obligatorio |
-|------------------|------------------------------------------------|-------------|
-| Titulo           | El titulo del articulo                         | Si          |
-| Descripcion      | Resumen breve (1-2 frases)                     | Si          |
-| Fecha            | Formato AAAA-MM-DD. Dejar vacio = fecha de hoy | No          |
-| Categoria        | Elige una opcion de la lista                   | Si          |
-| Imagen destacada | Arrastra una imagen al campo                   | No          |
-| Contenido        | El texto completo del articulo                 | No          |
-
-### Investigacion (`/investigacion`)
-
-Publicaciones academicas y trabajos de investigacion.
-
-| Campo                  | Descripcion                                    | Obligatorio |
-|------------------------|------------------------------------------------|-------------|
-| Titulo                 | Titulo de la investigacion                     | Si          |
-| Descripcion / Abstract | Resumen o abstract                             | Si          |
-| Fecha                  | Formato AAAA-MM-DD. Dejar vacio = fecha de hoy | No          |
-| Tipo de publicacion    | Elige una opcion de la lista                   | Si          |
-| Ano                    | Ano o rango (ej: "2025" o "2020-2024")         | Si          |
-| Coautores              | Nombres separados por coma                     | No          |
-| Enlace                 | URL de ResearchGate u otra publicacion         | No          |
-
-### Trabajos (`/trabajos`)
-
-Proyectos de arquitectura y conservacion.
-
-| Campo            | Descripcion                                         | Obligatorio |
-|------------------|-----------------------------------------------------|-------------|
-| Titulo           | Nombre del proyecto                                 | Si          |
-| Descripcion      | Descripcion breve                                   | Si          |
-| Fecha            | Formato AAAA-MM-DD. Dejar vacio = fecha de hoy      | No          |
-| Categoria        | Elige una opcion de la lista                        | Si          |
-| Ubicacion        | Ciudad y region (ej: "Caravaca de la Cruz, Murcia") | Si          |
-| Ano              | Ano o rango del proyecto                            | Si          |
-| Imagen destacada | Arrastra una imagen al campo                        | No          |
-| Contenido        | Descripcion detallada del proyecto                  | No          |
-
-### Publicaciones (`/publicaciones`)
-
-Enlaces a articulos publicados en medios externos.
-
-| Campo       | Descripcion                                    | Obligatorio |
-|-------------|------------------------------------------------|-------------|
-| Titulo      | Titulo del articulo                            | Si          |
-| Descripcion | Resumen breve                                  | Si          |
-| Fecha       | Formato AAAA-MM-DD. Dejar vacio = fecha de hoy | No          |
-| Fuente      | Nombre del medio (ej: "El Noroeste Digital")   | Si          |
-| URL         | Enlace al articulo original                    | Si          |
-
----
-
-## Como anadir imagenes
-
-### Metodo 1: Arrastrar (recomendado)
-
-Cuando rellenas el formulario, simplemente **arrastra la imagen** al campo "Imagen destacada". GitHub la subira automaticamente.
-
-### Metodo 2: Copiar y pegar
-
-Tambien puedes copiar una imagen y pegarla (Ctrl+V o Cmd+V) en el campo de imagen.
-
-Sirve cualquier foto en JPG, PNG o WebP. La web guarda una copia reducida a 1600px de ancho, no hace falta reducirla antes.
-
----
-
-## Formato Markdown
-
-Cuando escribas contenido, puedes usar estos formatos:
-
-| Formato | Sintaxis | Resultado |
-|---------|----------|-----------|
-| Titulo de seccion | `## Mi titulo` | Titulo grande |
-| Subtitulo | `### Mi subtitulo` | Titulo mediano |
-| Negrita | `**texto**` | **texto** |
-| Cursiva | `*texto*` | *texto* |
-| Enlace | `[texto](https://url.com)` | texto con enlace |
-| Lista | `- Elemento` | Lista con puntos |
-| Cita | `> Texto citado` | Texto indentado |
-
-**Parrafos:** Deja una linea en blanco entre parrafos para separarlos.
-
----
-
-## Editar o borrar contenido
-
-### Editar un contenido creado con el formulario
-
-1. Abre el issue con el que lo creaste (pestana **Issues**, filtro **Closed**). El comentario de publicación enlaza la página.
-2. Haz clic en los tres puntos (**···**) arriba a la derecha del formulario > **Edit**
-3. Cambia lo que quieras y haz clic en **Update comment**
-4. En unos 2 minutos recibirás un comentario cuando la web esté actualizada
-
-La dirección de la página no cambia aunque cambies el título. El formulario manda: si además editaste el archivo a mano, esos cambios se pierden al guardar el formulario.
-
-### Editar un archivo directamente
-
-Para contenido que no se creó con el formulario, o que se publicó antes de noviembre de 2026 (el formulario te avisa si es el caso):
-
-1. Ve a la carpeta `content/` en GitHub
-2. Navega a la subcarpeta correspondiente (articulos, investigacion, trabajos, publicaciones)
-3. Haz clic en el archivo que quieras editar
-4. Haz clic en el icono del lapiz (Edit)
-5. Haz los cambios
-6. Haz clic en **Commit changes**
-
-Si ves una línea `aliases = [...]`, no la borres. Mantiene vivos los enlaces antiguos en inglés e italiano.
-
-### Borrar un contenido
-
-1. Ve a la carpeta `content/` en GitHub
-2. Navega a la subcarpeta y haz clic en el archivo
-3. Haz clic en los tres puntos (...) > **Delete file**
-4. Haz clic en **Commit changes**
-
----
-
-## Preguntas frecuentes
-
-### No veo mis cambios en la web
-
-Espera 1-2 minutos. La web se actualiza automaticamente despues de cada cambio. Si despues de 5 minutos no aparecen, revisa la pestana **Actions** en GitHub para ver si hubo algun error.
-
-### El issue se cerro pero no veo el contenido
-
-Lee el último comentario del issue: explica el error. Edita el formulario para reintentar. No abras otro issue para el mismo contenido.
-
-### Quiero cambiar la imagen de un contenido
-
-Edita el formulario y arrastra la imagen nueva al campo "Imagen destacada". Para contenido antiguo, edita el archivo y cambia el campo `image = "..."`.
+Si editas un archivo a mano y ves una línea `aliases = [...]`, no la borres. Mantiene vivos los enlaces antiguos en inglés e italiano.

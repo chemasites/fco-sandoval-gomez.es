@@ -1,0 +1,24 @@
+{# Not base.html: its main.js would run twice, here and in the page that opens. #}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <title>{{ page.title }} | {{ config.extra.author }}</title>
+    {% include "partials/head.html" %}
+    <script defer src="{{ get_url(path='js/clave.js') }}" onerror="document.querySelector('.door-help').hidden = false"></script>
+</head>
+<body class="door">
+    <main hidden>
+        <a href="{{ get_url(path='@/_index.md') }}">{{ config.extra.author }}</a>
+        <h1>{{ page.title }}</h1>
+        <form data-sealed="SEALED_PAGE">
+            <input type="text" name="username" value="autor" autocomplete="username" hidden>
+            <label for="door-password">Contraseña</label>
+            <input type="password" id="door-password" name="password" autocomplete="current-password" required>
+            <button type="submit" class="btn btn-primary">Entrar</button>
+            <p role="status">Este navegador la recordará. Si pasas más de una semana sin entrar, puede que te la vuelva a pedir.</p>
+        </form>
+    </main>
+    <p class="door-help" hidden>La página no se ha cargado bien. Recárgala.</p>
+    <noscript><p>Activa JavaScript para abrir esta página.</p></noscript>
+</body>
+</html>

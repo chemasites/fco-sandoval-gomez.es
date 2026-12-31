@@ -225,9 +225,11 @@
 }
 </script>
 
-{# Cronitor RUM #}
+{# Cronitor RUM. Not where a password or a key is: it is somebody else's script. #}
+{% if not (page and page.extra.private) %}
 <script async src="https://rum.cronitor.io/script.js"></script>
 <script>
     window.cronitor = window.cronitor || function() { (window.cronitor.q = window.cronitor.q || []).push(arguments); };
     cronitor('config', { clientKey: '{{ config.extra.cronitor_client_key }}' });
 </script>
+{% endif %}
