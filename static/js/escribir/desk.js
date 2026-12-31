@@ -1,5 +1,4 @@
 // The texts the author has at hand: in the private repository, and in this browser until they get there.
-import { GitHubError } from './github.js';
 
 const RETRY = 15000;
 const LOCAL = 'escribir:';
@@ -7,18 +6,12 @@ const LOCAL = 'escribir:';
 // Saves when he stops typing for `saveAfter` milliseconds, and not more than once in `saveEvery`: GitHub allows 500 writes an
 // hour, photos included.
 export function openDesk({ drafts, saveAfter, saveEvery, onChange, onCopied }) {
-    // id -> { text, sha, state, revision, savedAt, sent }. State: saved, waiting, offline or refused.
+    // id -> { text, sha, state, savedAt, sent, past }. State: saved, waiting, offline or refused.
     // `sent` is the last version that left this browser: the answer may not have arrived. `past` holds the versions that this
     // one replaced: GitHub may show an old one for a moment.
     const entries = new Map();
     const timers = new Map();
-    let last = Promise.resolve();
 
-    // GitHub refuses two writes to one repository at the same time.
-    const inOrder = task => {
-        last = last.then(task, task);
-        return last;
-    };
     const pathOf = id => `textos/${id}.json`;
     const write = text => new TextEncoder().encode(JSON.stringify(text, null, 2));
 
@@ -47,7 +40,7 @@ export function openDesk({ drafts, saveAfter, saveEvery, onChange, onCopied }) {
         });
         if (!found) return null;
         const { sha, content } = found;
-        const bytes = Uint8Array.from(atob(content.replace(/\n/g, '')), char => char.charCodeAt(0));
+        const bytes = Uint8Array.from(atob(content), char => char.charCodeAt(0));
         return { sha, text: JSON.parse(new TextDecoder().decode(bytes)) };
     }
 
@@ -72,7 +65,7 @@ export function openDesk({ drafts, saveAfter, saveEvery, onChange, onCopied }) {
     // Two devices changed the same text: both versions stay.
     async function keepBoth(id, theirs) {
         const mine = entries.get(id).text;
-        entries.set(id, { ...theirs, state: 'saved', revision: 0 });
+        entries.set(id, { ...theirs, state: 'saved' });
         local.drop(id);
         const copy = { ...mine, id: `${id}-${Date.now().toString(36)}`, copy: true, file: mine.file ?? theirs.text.file, issue: mine.issue ?? theirs.text.issue, live: theirs.text.live ?? mine.live };
         put(copy);
@@ -84,24 +77,24 @@ export function openDesk({ drafts, saveAfter, saveEvery, onChange, onCopied }) {
         clearTimeout(timers.get(id));
         const entry = entries.get(id);
         if (!entry || entry.state === 'saved') return undefined;
-        return inOrder(async () => {
+        return drafts.inOrder(async () => {
             // The one before it in the queue may have put another version in its place.
             if (entries.get(id) !== entry || entry.state === 'saved') return undefined;
-            const { text, sha, revision } = entry;
+            const { text, sha } = entry;
             entry.sent = flat(text);
             local.keep(id);
             try {
                 setVersion(entry, await drafts.write(pathOf(id), write(text), `Guarda ${text.fields.title || 'un texto sin título'}`, sha));
                 entry.savedAt = Date.now();
-                if (entry.revision === revision) {
+                if (flat(entry.text) === entry.sent) {
                     local.drop(id);
                     set(id, { state: 'saved' });
-                } else {
-                    local.keep(id);
-                    schedule(id, saveEvery);
+                    return 'saved';
                 }
+                local.keep(id);
+                schedule(id, saveEvery);
             } catch (error) {
-                const { status } = error instanceof GitHubError ? error : { status: 0 };
+                const { status = 0 } = error;
                 if (status === 409 || status === 422) {
                     const theirs = await fetchText(id).catch(() => undefined);
                     if (theirs && theirs.sha !== sha && !isMine(theirs, entry)) return keepBoth(id, theirs);
@@ -118,9 +111,8 @@ export function openDesk({ drafts, saveAfter, saveEvery, onChange, onCopied }) {
     }
 
     function put(text) {
-        if (!entries.has(text.id)) entries.set(text.id, { revision: 0 });
-        const entry = entries.get(text.id);
-        Object.assign(entry, { text, state: 'waiting', revision: entry.revision + 1 });
+        const entry = Object.assign(entries.get(text.id) ?? {}, { text, state: 'waiting' });
+        entries.set(text.id, entry);
         local.keep(text.id);
         schedule(text.id, Math.max(saveAfter, (entry.savedAt ?? 0) + saveEvery - Date.now()));
         onChange(text.id);
@@ -130,7 +122,6 @@ export function openDesk({ drafts, saveAfter, saveEvery, onChange, onCopied }) {
 
     return {
         entries,
-        inOrder,
         put,
         save,
         // Resolves to what went wrong, if anything: what this browser kept is there in any case.
@@ -139,14 +130,14 @@ export function openDesk({ drafts, saveAfter, saveEvery, onChange, onCopied }) {
             try {
                 const files = await drafts.look('textos');
                 const ids = files.map(({ name }) => name).filter(name => name.endsWith('.json')).map(name => name.slice(0, -5));
-                await Promise.all(ids.map(async id => entries.set(id, { ...await fetchText(id), state: 'saved', revision: 0 })));
+                await Promise.all(ids.map(async id => entries.set(id, { ...await fetchText(id), state: 'saved' })));
             } catch (error) {
                 // The folder appears with the first text.
                 if (error.status !== 404) problem = error;
             }
             for (const { text, sha, sent } of local.all()) {
                 const theirs = entries.get(text.id);
-                entries.set(text.id, { text, sha: problem ? sha : theirs?.sha, sent, state: 'waiting', revision: 0 });
+                entries.set(text.id, { text, sha: problem ? sha : theirs?.sha, sent, state: 'waiting' });
                 if (theirs && theirs.sha !== sha && !isMine(theirs, { text, sent })) await keepBoth(text.id, theirs);
                 else save(text.id);
             }
@@ -177,7 +168,7 @@ export function openDesk({ drafts, saveAfter, saveEvery, onChange, onCopied }) {
         },
         async remove(id) {
             clearTimeout(timers.get(id));
-            await inOrder(async () => {
+            await drafts.inOrder(async () => {
                 const { sha, text } = entries.get(id);
                 if (sha) await drafts.remove(pathOf(id), `Quita ${text.fields.title || 'un texto sin título'}`, sha).catch(error => { if (error.status !== 404) throw error; });
             });

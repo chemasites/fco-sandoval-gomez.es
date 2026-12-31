@@ -3,7 +3,22 @@
 {% block title %}{{ page.title }} | {{ config.extra.author }}{% endblock %}
 
 {% block head %}
-<script type="module" src="{{ get_url(path='js/escribir/page.js') }}"></script>
+<link rel="preconnect" href="https://api.github.com" crossorigin>
+{% set modules = ["escribir/desk", "escribir/dom", "escribir/editor", "escribir/github", "escribir/list", "escribir/markdown", "escribir/photos", "escribir/sheet", "escribir/states", "escribir/texts", "vendor/prosemirror"] %}
+{# What each `import` loads: the file of this version, never one that the browser kept from another. #}
+<script type="importmap">
+{
+  "imports": {
+    {% for module in modules %}
+    "{{ get_url(path='js/' ~ module ~ '.js') }}": "{{ get_url(path='js/' ~ module ~ '.js', cachebust=true) }}"{% if not loop.last %},{% endif %}
+    {% endfor %}
+  }
+}
+</script>
+{% for module in modules %}
+<link rel="modulepreload" href="{{ get_url(path='js/' ~ module ~ '.js', cachebust=true) }}">
+{% endfor %}
+<script type="module" src="{{ get_url(path='js/escribir/page.js', cachebust=true) }}"></script>
 {% endblock %}
 
 {# For the author, so in Spanish only. The deploy puts the two keys in and seals the page: .github/scripts/lock-page.js. #}
@@ -20,9 +35,9 @@
     data-built="{{ now(utc=true) | date(format='%Y-%m-%dT%H:%M:%SZ') }}">
 
     <section class="desk-home container">
-        <header class="desk-top">
+        <header class="page-header desk-top">
             <h1>Escribir</h1>
-            <p>Todo se guarda solo y puedes seguir desde cualquier dispositivo. Nadie más lo ve hasta que lo publicas.</p>
+            <p class="page-description">Todo se guarda solo y puedes seguir desde cualquier dispositivo. Nadie más lo ve hasta que lo publicas.</p>
         </header>
         <p class="desk-notice" role="status"></p>
 

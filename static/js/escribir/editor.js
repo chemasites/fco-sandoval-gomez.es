@@ -1,20 +1,15 @@
 // The sheet: the author writes on the page as readers will see it.
 import {
-    EditorState, EditorView, InputRule, NodeSelection, Plugin, TextSelection, baseKeymap, chainCommands, dropCursor, exitCode,
-    gapCursor, history, inputRules, keymap, lift, liftListItem, redo, setBlockType, splitListItem, textblockTypeInputRule,
+    EditorState, EditorView, Fragment, NodeSelection, Plugin, Slice, TextSelection, baseKeymap, chainCommands, dropCursor, ellipsis,
+    exitCode, gapCursor, history, inputRules, keymap, lift, liftListItem, redo, setBlockType, splitListItem, textblockTypeInputRule,
     toggleMark, undo, wrapIn, wrapInList, wrappingInputRule,
 } from '../vendor/prosemirror.js';
-import { parse, schema, serialize } from './markdown.js';
+import { element, pictures } from './dom.js';
+import { parse, photosIn, schema, serialize } from './markdown.js';
+import { fromRoot } from './texts.js';
 
 const { nodes, marks } = schema;
 const isUrl = text => /^https?:\/\/\S+$/.test(text.trim());
-
-const element = (tag, className, text) => {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text) node.textContent = text;
-    return node;
-};
 
 function parentOfType(state, type) {
     const { $from } = state.selection;
@@ -44,7 +39,7 @@ const plugins = [
             wrappingInputRule(/^\s*>\s$/, nodes.blockquote),
             wrappingInputRule(/^\s*[-*]\s$/, nodes.bullet_list),
             wrappingInputRule(/^(\d+)[.)]\s$/, nodes.ordered_list, match => ({ order: Number(match[1]) })),
-            new InputRule(/\.\.\.$/, '…'),
+            ellipsis,
         ],
     }),
     keymap({
@@ -57,7 +52,7 @@ const plugins = [
         'Shift-Enter': newLine,
     }),
     keymap(baseKeymap),
-    dropCursor({ width: 2, class: 'desk-drop' }),
+    dropCursor({ width: 2, color: 'var(--color-accent)' }),
     gapCursor(),
     history(),
     lastLine,
@@ -133,6 +128,7 @@ class PhotoView {
         Object.assign(this, { node, view, getPos, photos });
         this.dom = element('figure', 'desk-photo');
         this.image = element('img');
+        this.image.loading = 'lazy';
         this.words = element('span', 'desk-photo-state');
         this.retry = element('button', '', 'Reintentar');
         const tools = element('div', 'desk-photo-tools');
@@ -170,8 +166,8 @@ class PhotoView {
     }
 
     draw() {
-        const $pos = this.view.state?.doc.resolve(this.getPos());
-        const side = $pos?.parent.type === nodes.beside ? $pos.parent.attrs.side : null;
+        const $pos = this.view.state.doc.resolve(this.getPos());
+        const side = $pos.parent.type === nodes.beside ? $pos.parent.attrs.side : null;
         this.dom.classList.toggle('media-image', Boolean(side));
         this.sides.forEach((button, name) => button.setAttribute('aria-pressed', String(name === side)));
         this.image.alt = this.node.attrs.alt;
@@ -202,17 +198,19 @@ class PhotoView {
 }
 
 // What came with the post and cannot be edited here.
-function keptView(node, label) {
-    if (node.type !== nodes.gallery) {
-        const dom = element('div', 'desk-kept');
-        dom.append(element('p', '', label));
-        return { dom };
-    }
+function rawView({ attrs }) {
+    const dom = element('div', 'desk-kept');
+    dom.append(element('p', '', /<youtube/.test(attrs.text) ? 'Vídeo de YouTube' : 'Este bloque no se puede editar aquí. Se publicará tal como está.'));
+    return { dom };
+}
+
+function galleryView({ attrs }) {
     const dom = element('div', 'gallery');
     const grid = dom.appendChild(element('div', 'gallery-grid'));
-    for (const path of node.attrs.images) {
+    for (const path of attrs.images) {
         const image = grid.appendChild(element('figure', 'gallery-item')).appendChild(element('img'));
-        image.src = path.replace(/^images\//, '/images/');
+        image.loading = 'lazy';
+        image.src = fromRoot(path);
         image.alt = '';
     }
     return { dom };
@@ -230,14 +228,12 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
                 photoViews.add(photo);
                 return photo;
             },
-            gallery: node => keptView(node),
-            raw: node => keptView(node, /<youtube/.test(node.attrs.text) ? 'Vídeo de YouTube' : 'Este bloque no se puede editar aquí. Se publicará tal como está.'),
+            gallery: galleryView,
+            raw: rawView,
         },
         dispatchTransaction(transaction) {
-            view.updateState(view.state.apply(transaction));
-            photoViews.forEach(photo => photo.draw());
+            show(view.state.apply(transaction));
             if (transaction.docChanged) onChange();
-            onSelect();
         },
         handlePaste(_, event) {
             const files = pictures(event.clipboardData);
@@ -267,11 +263,16 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
             const listed = content.some((node, index) => node !== slice.content.maybeChild(index) && node.type === nodes.bullet_list);
             if (!listed && content.length === slice.content.childCount) return slice;
             const open = side => (listed ? 0 : Math.min(side, 1));
-            return new slice.constructor(slice.content.constructor.from(content), open(slice.openStart), open(slice.openEnd));
+            return new Slice(Fragment.from(content), open(slice.openStart), open(slice.openEnd));
         },
     });
 
-    const pictures = data => Array.from(data?.files ?? []).filter(file => file.type.startsWith('image/'));
+    const drawPhotos = () => photoViews.forEach(photo => photo.draw());
+    function show(state) {
+        view.updateState(state);
+        drawPhotos();
+        onSelect();
+    }
 
     // A photo goes on its own line: in the empty one where the cursor is, or after the current one.
     function insert(addresses, at) {
@@ -307,23 +308,14 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
         quote: (state, dispatch) => (parentOfType(state, nodes.blockquote) ? lift : wrapIn(nodes.blockquote))(state, dispatch),
         list: (state, dispatch) => (parentOfType(state, nodes.list_item) ? liftListItem(nodes.list_item) : wrapInList(nodes.bullet_list))(state, dispatch),
         undo,
-        redo,
     };
 
     return {
         addPhotos,
-        load(markdown) {
-            view.updateState(EditorState.create({ doc: parse(markdown), plugins }));
-            photoViews.forEach(photo => photo.draw());
-            onSelect();
-        },
+        load: markdown => show(EditorState.create({ doc: parse(markdown), plugins })),
         markdown: () => serialize(view.state.doc),
-        photosIn() {
-            const found = [];
-            view.state.doc.descendants(node => { if (node.type === nodes.photo) found.push(node.attrs.src); });
-            return found;
-        },
-        photoChanged: () => photoViews.forEach(photo => photo.draw()),
+        photosIn: () => photosIn(view.state.doc),
+        photoChanged: drawPhotos,
         run(name) {
             commands[name](view.state, view.dispatch);
             view.focus();

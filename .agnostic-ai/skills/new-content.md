@@ -14,11 +14,11 @@ Every post needs `title`, `description` (one or two sentences) and `date`. The o
 | --- | --- | --- | --- |
 | `articulos` | `category` | `image` | the article |
 | `trabajos` | `category`, `location`, `year` | `image` | the project |
-| `investigacion` | `category`, `year` | `original_title`, `coauthors`, `youtube`, links | fixed line |
+| `investigacion` | `category` | `year`, `original_title`, `coauthors`, `youtube`, links | fixed line |
 | `publicaciones` | `source`, `url` | | fixed line |
 
 - `category` is one of the dropdown options in the issue form of that section: `nuevo-articulo.yml`, `nuevo-trabajo.yml` or `nueva-investigacion.yml` in `.github/ISSUE_TEMPLATE/`.
-- `year` is a string: `"2025"` or `"2020-2024"`. In `investigacion` it is optional.
+- `year` is a string: `"2025"` or `"2020-2024"`.
 - `image` is a URL, or a path under `static/` such as `images/trabajos/<name>.jpg`.
 - Fixed line: `*El contenido completo está disponible en el enlace externo.*`
 - Links go last in the frontmatter:

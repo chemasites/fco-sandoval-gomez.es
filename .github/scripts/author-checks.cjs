@@ -1,17 +1,17 @@
 // The author's page from end to end, as he uses it: against the GitHub of author-demo.cjs, with the real scripts and real builds.
-const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { startDemo } = require('./author-demo.cjs');
+const { closeBrowser, openBrowser, overflows, runChecks } = require('./browser-tools.cjs');
 
 const PHOTO = path.join(__dirname, '../../static/images/sando-homepage.jpeg');
 const shots = process.env.SCREENSHOT_DIR;
 
-(async () => {
+runChecks(async () => {
   const demo = await startDemo({ delay: 50 });
   const { github, origin } = demo;
-  const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined });
+  const browser = await openBrowser();
   const errors = [];
 
   async function device(options = { viewport: { width: 1280, height: 900 } }) {
@@ -37,6 +37,13 @@ const shots = process.env.SCREENSHOT_DIR;
     assert.equal(await page.locator(button).textContent(), words);
     await page.waitForTimeout(750);
     await page.locator(button).click();
+  };
+  const newCard = async (page, title, summary) => {
+    await visit(page, '#nueva-publicacion');
+    await page.fill('.desk-title', title);
+    await page.fill('.desk-excerpt', summary);
+    await page.fill('[data-field="source"]', 'El Noroeste');
+    await page.fill('[data-field="url"]', 'https://example.com/entrevista');
   };
   const picture = (page, name) => shots && page.screenshot({ path: path.join(shots, `${name}.png`) });
   async function check(name, run) {
@@ -72,6 +79,12 @@ const shots = process.env.SCREENSHOT_DIR;
       await desktop.locator('.desk-photo img').click();
       await desktop.locator('.desk-photo').getByRole('button', { name: 'A la izquierda del texto' }).click();
       assert.equal(await desktop.locator('.desk-body .media-left p').textContent(), 'Este texto va al lado de la foto.');
+      await body(desktop).getByText('Primer párrafo.').dblclick({ position: { x: 5, y: 8 } });
+      await desktop.locator('[data-run="link"]').click();
+      await desktop.keyboard.type('https://example.com/');
+      await desktop.keyboard.press('Enter');
+      assert.equal(await body(desktop).locator('a[href="https://example.com/"]').textContent(), 'Primer');
+      assert.equal(await desktop.locator('[data-run="link"]').getAttribute('aria-expanded'), 'false');
       const category = desktop.locator('[data-field="category"]');
       if (await desktop.evaluate(() => CSS.supports('appearance', 'base-select'))) {
         await category.click();
@@ -87,7 +100,7 @@ const shots = process.env.SCREENSHOT_DIR;
       await phone.locator('.desk-open').getByText('La casa de los Góngora').click();
       assert.equal(await body(phone).locator('strong').textContent(), 'negrita');
       await phone.locator('.desk-photo img').evaluate(image => image.decode());
-      assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.equal(await overflows(phone), false);
       await picture(phone, 'write-phone');
     });
 
@@ -150,15 +163,12 @@ const shots = process.env.SCREENSHOT_DIR;
       await demo.settled();
       await says(desktop, 'Publicado.');
       assert.equal(await status(), 200);
+      assert.equal(await desktop.locator('.desk-withdraw').textContent(), 'Quitar de la web');
     });
 
     await check('says in plain words what a text needs', async () => {
-      await visit(desktop, '#nueva-publicacion');
+      await newCard(desktop, '¿?', 'Una entrevista.');
       assert.equal(await desktop.locator('.desk-writing').isVisible(), false);
-      await desktop.fill('.desk-title', '¿?');
-      await desktop.fill('.desk-excerpt', 'Una entrevista.');
-      await desktop.fill('[data-field="source"]', 'El Noroeste');
-      await desktop.fill('[data-field="url"]', 'https://example.com/entrevista');
       await desktop.locator('.desk-publish').click();
       await demo.settled();
       await says(desktop, 'El título debe contener letras o números.');
@@ -173,11 +183,7 @@ const shots = process.env.SCREENSHOT_DIR;
 
     await check('keeps what he types while it is being sent, and sends it once', async () => {
       const before = github.issues.length;
-      await visit(desktop, '#nueva-publicacion');
-      await desktop.fill('.desk-title', 'Con prisa');
-      await desktop.fill('.desk-excerpt', 'Primera frase.');
-      await desktop.fill('[data-field="source"]', 'El Noroeste');
-      await desktop.fill('[data-field="url"]', 'https://example.com/prisa');
+      await newCard(desktop, 'Con prisa', 'Primera frase.');
       await saved(desktop);
       await visit(phone);
       github.wait = 400;
@@ -214,11 +220,7 @@ const shots = process.env.SCREENSHOT_DIR;
     });
 
     await check('ends well on both devices when one of them publishes', async () => {
-      await visit(desktop, '#nueva-publicacion');
-      await desktop.fill('.desk-title', 'A cuatro manos');
-      await desktop.fill('.desk-excerpt', 'Una entrevista.');
-      await desktop.fill('[data-field="source"]', 'El Noroeste');
-      await desktop.fill('[data-field="url"]', 'https://example.com/manos');
+      await newCard(desktop, 'A cuatro manos', 'Una entrevista.');
       await saved(desktop);
       await visit(phone);
       await phone.locator('.desk-open').getByText('A cuatro manos').click();
@@ -292,11 +294,6 @@ const shots = process.env.SCREENSHOT_DIR;
       await desktop.locator('.desk-publish').click();
       await says(desktop, 'Hay una foto sin subir');
       assert.equal(github.issues.length, before);
-      await desktop.locator('.desk-discard').dblclick();
-      assert.equal(await desktop.locator('.desk-discard').textContent(), 'Sí, borrar', 'a double click is one press');
-      await desktop.waitForTimeout(750);
-      await desktop.locator('.desk-discard').click();
-      await desktop.locator('.desk-home').waitFor();
     });
 
     await check('keeps both versions when two devices change the same text', async () => {
@@ -346,7 +343,11 @@ const shots = process.env.SCREENSHOT_DIR;
 
     await check('deletes a text only after asking twice', async () => {
       await phone.locator('.desk-open').getByText('Sin cobertura').click();
-      await confirm(phone, '.desk-discard', 'Sí, borrar');
+      const discard = phone.locator('.desk-discard');
+      await discard.dblclick();
+      assert.equal(await discard.textContent(), 'Sí, borrar', 'a double click is one press');
+      await phone.waitForTimeout(750);
+      await discard.click();
       await phone.locator('.desk-home').waitFor();
       assert.ok(!texts().some(text => text.fields.title === 'Sin cobertura'));
       await picture(phone, 'desk-phone');
@@ -358,18 +359,14 @@ const shots = process.env.SCREENSHOT_DIR;
       await phone.locator('.desk-web li:visible', { hasText: 'Casa Museo' }).getByText('Editar').click();
       await body(phone).locator('.gallery-grid img').first().waitFor();
       assert.equal(await body(phone).locator('.media-block').count(), 4);
-      assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.equal(await overflows(phone), false);
     });
 
     // Safari reports as errors the requests that a change of page cuts short.
     assert.deepEqual(errors.filter(error => !error.includes('due to access control checks')), []);
     console.log('Author checks passed');
   } finally {
-    // Google Chrome on a Mac sometimes closes without saying so.
-    await Promise.race([browser.close(), new Promise(done => setTimeout(done, 3000))]);
+    await closeBrowser(browser);
     await demo.close();
   }
-})().then(() => process.exit(), error => {
-  console.error(error);
-  process.exit(1);
 });

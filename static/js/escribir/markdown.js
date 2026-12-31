@@ -169,10 +169,10 @@ export function parse(markdown) {
     return schema.nodes.doc.create(null, found.length ? found : [schema.nodes.paragraph.create()]);
 }
 
-// The addresses of the photos of a text, in order.
-export function photosIn(markdown) {
+// The addresses of the photos of a document, in order.
+export function photosIn(doc) {
     const found = [];
-    parse(markdown).descendants(node => { if (node.type === schema.nodes.photo) found.push(node.attrs.src); });
+    doc.descendants(node => { if (node.type === schema.nodes.photo) found.push(node.attrs.src); });
     return found;
 }
 

@@ -1,24 +1,12 @@
 // Run after zola build. No requests are sent to the production website.
-const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const { closeBrowser, openBrowser, overflows, readAsset, runChecks, sendAsset } = require('./browser-tools.cjs');
 const { deriveKey, sealPage } = require('./lock-page');
 const root = path.resolve(process.argv[2] || 'public');
-const types = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.pdf': 'application/pdf' };
-function asset(url) {
-  let file = path.join(root, decodeURIComponent(new URL(url).pathname));
-  if (!file.startsWith(root + path.sep)) file = path.join(root, 'index.html');
-  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-  return file;
-}
-const server = http.createServer((req, res) => {
-  const file = asset(`http://localhost${req.url}`);
-  res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
-  if (fs.existsSync(file)) res.end(fs.readFileSync(file)); else { res.statusCode = 404; res.setHeader('Content-Type', 'text/html'); res.end(fs.readFileSync(path.join(root, '404.html'))); }
-});
-const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+const server = http.createServer((request, response) => sendAsset(response, root, new URL(request.url, 'http://localhost').pathname));
 
 // The author's page as it is deployed: sealed, and open only with the password. What is inside has its own author-checks.cjs.
 async function checkLock(origin, context) {
@@ -26,8 +14,6 @@ async function checkLock(origin, context) {
   const body = sealPage(html('escribir'), html('clave'), deriveKey('año de zaguán y forja'));
   assert.doesNotMatch(body, /TOKEN/, 'The keys travel sealed');
   const page = await (await context({ viewport: { width: 390, height: 844 } })).newPage();
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
   await page.route(origin + '/escribir/', route => route.fulfill({ contentType: 'text/html', body }));
   const password = page.locator('#door-password');
   const desk = page.locator('.desk');
@@ -48,7 +34,6 @@ async function checkLock(origin, context) {
   await page.reload();
   await desk.waitFor();
   assert.equal(await password.count(), 0, 'A browser that opened it once does not ask again');
-  assert.deepEqual(errors, []);
 }
 
 async function checkAnnex(origin, context) {
@@ -142,10 +127,10 @@ async function checkAnnex(origin, context) {
   assert.equal(await overflows(plain), false);
 }
 
-(async () => {
+runChecks(async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined });
+  const browser = await openBrowser();
   const errors = [];
   async function context(options = {}) {
     const ctx = await browser.newContext({ reducedMotion: 'reduce', ...options });
@@ -153,8 +138,8 @@ async function checkAnnex(origin, context) {
     await ctx.route('https://**/*', async route => {
       const url = new URL(route.request().url());
       if (url.hostname === 'fco-sandoval-gomez.es') {
-        const file = asset(url);
-        if (fs.existsSync(file)) return route.fulfill({ body: fs.readFileSync(file), contentType: types[path.extname(file)] || 'application/octet-stream' });
+        const asset = readAsset(root, url.pathname);
+        if (asset) return route.fulfill(asset);
       }
       return route.abort();
     });
@@ -294,7 +279,6 @@ async function checkAnnex(origin, context) {
     assert.deepEqual(errors, [], 'No uncaught browser errors');
     console.log('Browser checks passed: search, dialogs, mobile, responsive images, no-JS images, loading failure, Spanish-only posts in EN/IT, retired post URLs, 404, the door of the author page and thesis annex (' + (published ? 'book' : 'notice only') + ').');
   } finally {
-    // Google Chrome on a Mac sometimes closes without saying so.
-    await Promise.race([browser.close(), new Promise(done => setTimeout(done, 3000))]);
+    await closeBrowser(browser);
   }
-})().then(() => process.exit(), error => { console.error(error); process.exit(1); });
+});

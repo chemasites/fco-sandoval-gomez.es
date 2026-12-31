@@ -8,6 +8,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { promisify } = require('node:util');
+const { sendAsset } = require('./browser-tools.cjs');
 const { publishIssue, FormError } = require('./publish-issue');
 const { failureStatus, publicationStatus, receivedStatus } = require('./publication-status');
 
@@ -15,7 +16,6 @@ const project = path.join(__dirname, '../..');
 const KEYS = { site: 'demo-site-key', drafts: 'demo-drafts-key' };
 // Milliseconds the page waits. The real site has longer ones.
 const QUICK = { 'look-every': 400, 'save-after': 150, 'save-every': 0 };
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.pdf': 'application/pdf' };
 
 async function startDemo({ port = 0, host = 'localhost', delay = 4000 } = {}) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'author-demo-'));
@@ -42,7 +42,7 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000 } = {}) {
     await promisify(execFile)('zola', ['build', '--base-url', origin, '--output-dir', next, '--force'], { cwd: work });
     const page = path.join(next, 'escribir/index.html');
     const html = Object.entries(QUICK).reduce((text, [name, wait]) => text.replace(new RegExp(`data-${name}="?\\d+"?`), `data-${name}="${wait}"`), fs.readFileSync(page, 'utf8'));
-    fs.writeFileSync(page, html.replace('https://api.github.com', `${origin}/github`).replace('AUTHOR_ISSUES_TOKEN', KEYS.site).replace('AUTHOR_DRAFTS_TOKEN', KEYS.drafts));
+    fs.writeFileSync(page, html.replaceAll('https://api.github.com', `${origin}/github`).replace('AUTHOR_ISSUES_TOKEN', KEYS.site).replace('AUTHOR_DRAFTS_TOKEN', KEYS.drafts));
     current = next;
   }
 
@@ -137,11 +137,7 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000 } = {}) {
       response.writeHead(status, { 'content-type': 'application/json' });
       return response.end(Buffer.isBuffer(answer) ? answer : JSON.stringify(answer ?? {}));
     }
-    let file = path.join(current, path.normalize(decodeURIComponent(url.pathname)));
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-    const found = fs.existsSync(file);
-    response.writeHead(found ? 200 : 404, { 'content-type': TYPES[path.extname(file)] ?? 'text/html', 'cache-control': 'no-cache' });
-    return response.end(fs.readFileSync(found ? file : path.join(current, '404.html')));
+    return sendAsset(response, current, url.pathname, { 'cache-control': 'no-cache' });
   });
   await new Promise(done => server.listen(port, host === 'localhost' ? 'localhost' : '0.0.0.0', done));
   origin = `http://${host}:${server.address().port}`;

@@ -1,8 +1,9 @@
-import { readAddress } from './github.js';
-
 // The author's photos: made smaller here, kept in the private repository, copied to the site when the text is published.
+import { fromRoot } from './texts.js';
 
-const LONGEST_SIDE = 2000;
+// As wide as the site keeps them: MAX_WIDTH in .github/scripts/content-images.js.
+const WIDEST = 1600;
+const TALLEST = 2000;
 
 // The browser turns the photo upright, and writing it again leaves out where it was taken.
 async function shrink(file) {
@@ -10,7 +11,7 @@ async function shrink(file) {
     image.src = URL.createObjectURL(file);
     try {
         await image.decode();
-        const scale = Math.min(1, LONGEST_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+        const scale = Math.min(1, WIDEST / image.naturalWidth, TALLEST / image.naturalHeight);
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(image.naturalWidth * scale);
         canvas.height = Math.round(image.naturalHeight * scale);
@@ -30,10 +31,9 @@ function newId() {
     return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 }
 
-export function openPhotos({ drafts, repository: place, inOrder, onChange }) {
-    const { repository, branch } = readAddress(place);
+export function openPhotos({ drafts, onChange }) {
+    const { folder } = drafts;
     const uploads = new Set();
-    const folder = `https://github.com/${repository}/raw/${branch}/`;
     // Address in the text -> { state, url, blob, loading }. State: ready, sending, failed, missing or unloaded.
     const known = new Map();
 
@@ -46,21 +46,22 @@ export function openPhotos({ drafts, repository: place, inOrder, onChange }) {
     async function upload(address) {
         const photo = known.get(address);
         photo.state = 'sending';
-        onChange(address);
+        onChange();
         try {
             const bytes = new Uint8Array(await photo.blob.arrayBuffer());
-            await inOrder(() => drafts.write(address.slice(folder.length), bytes, 'Foto nueva'));
+            await drafts.inOrder(() => drafts.write(address.slice(folder.length), bytes, 'Foto nueva'));
             photo.state = 'ready';
         } catch {
             photo.state = 'failed';
         }
-        onChange(address);
+        onChange();
     }
 
     function load(address) {
         const photo = { state: 'ready' };
         known.set(address, photo);
-        photo.loading = drafts.file(address.slice(folder.length)).then(async answer => {
+        // A photo never changes: the browser may keep it, and only asks whether it is still there.
+        photo.loading = drafts.file(address.slice(folder.length), 'no-cache').then(async answer => {
             photo.url = URL.createObjectURL(await answer.blob());
         }).catch(error => { photo.state = error.status === 404 ? 'missing' : 'unloaded'; });
         return photo;
@@ -79,15 +80,15 @@ export function openPhotos({ drafts, repository: place, inOrder, onChange }) {
         busy: () => uploads.size > 0,
         // Where the browser can load a photo that a text names. Empty when it cannot: its state says why.
         async url(address) {
-            if (!address.startsWith(folder)) return address.replace(/^images\//, '/images/');
+            if (!address.startsWith(folder)) return fromRoot(address);
             const photo = known.get(address) ?? load(address);
             await photo.loading;
             return photo.url ?? '';
         },
-        // False when a photo of the text did not arrive.
+        // False when a photo of the text did not arrive. He may add another while these go up: `addresses` gives them at the end.
         async settled(addresses) {
             while (uploads.size) await Promise.all(uploads);
-            return addresses.every(address => !['failed', 'missing'].includes(known.get(address)?.state));
+            return addresses().every(address => !['failed', 'missing'].includes(known.get(address)?.state));
         },
     };
 }

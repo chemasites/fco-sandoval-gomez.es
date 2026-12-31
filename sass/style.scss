@@ -1925,9 +1925,14 @@ blockquote {
     }
 }
 
-.article-body {
+// The sheet of the author's page keeps the column of the article.
+.article-body,
+.desk-writing {
     max-width: $max-width-prose;
     margin-left: 280px;
+}
+
+.article-body {
     font-family: $font-serif;
     font-size: 1.3125rem;
     line-height: 1.6;
@@ -2578,7 +2583,8 @@ blockquote {
         grid-column: 1 / -1;
     }
 
-    .article-body {
+    .article-body,
+    .desk-writing {
         margin-left: 0;
     }
 }
@@ -3789,11 +3795,6 @@ dialog.lightbox {
         background: var(--color-primary);
         border-color: var(--color-primary);
     }
-
-    &:disabled {
-        opacity: 0.5;
-        cursor: default;
-    }
 }
 
 %desk-plain-button {
@@ -3865,7 +3866,6 @@ dialog.lightbox {
 .desk {
     padding-bottom: 5rem;
 
-    [hidden],
     .is-out {
         display: none;
     }
@@ -3875,8 +3875,7 @@ dialog.lightbox {
         font-size: 1.75rem;
     }
 
-    summary:focus-visible,
-    select:focus-visible {
+    summary:focus-visible {
         outline: 2px solid var(--color-accent);
         outline-offset: 3px;
     }
@@ -3896,18 +3895,7 @@ dialog.lightbox {
 }
 
 .desk-top {
-    padding-top: clamp(3rem, 6vw, 5rem);
-
-    h1 {
-        margin: 0 0 1rem;
-    }
-
-    p {
-        max-width: 56ch;
-        margin: 0;
-        font-size: 1.0625rem;
-        color: var(--color-text-light);
-    }
+    padding-bottom: 0;
 }
 
 .desk-new {
@@ -3968,10 +3956,6 @@ dialog.lightbox {
 }
 
 .desk-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
     li {
         display: flex;
         align-items: center;
@@ -4045,30 +4029,15 @@ dialog.lightbox {
     }
 
     input {
+        @extend %desk-written;
         min-height: 44px;
         padding: 0.5rem 0;
-        font: inherit;
-        color: var(--color-text);
-        background: none;
-        border: 0;
-        border-bottom: 1px solid var(--color-text-light);
-        border-radius: 0;
-
-        &::placeholder {
-            color: var(--color-text-light);
-            opacity: 1;
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--color-accent);
-            outline-offset: 4px;
-        }
+        border-bottom-style: solid;
     }
 }
 
 .desk-found {
     @extend %mono;
-    flex-basis: 100%;
     min-height: 1.5rem;
     margin: 0.5rem 0 0;
     color: var(--color-text-light);
@@ -4160,11 +4129,6 @@ dialog.lightbox {
 
     a:not(.btn) {
         @extend %desk-plain-button;
-    }
-
-    .btn {
-        min-height: 44px;
-        padding: 0 1.25rem;
     }
 
     &[data-tone='wait']::after {
@@ -4389,7 +4353,6 @@ dialog.lightbox {
 
 .desk-fields {
     display: grid;
-    grid-column: 1 / -1;
     gap: 1.25rem;
     margin-top: 1.5rem;
 
@@ -4435,10 +4398,6 @@ dialog.lightbox {
         font-weight: 400;
         line-height: 1.6;
     }
-
-    .desk-place {
-        margin-top: 0.75rem;
-    }
 }
 
 .desk-cover {
@@ -4470,13 +4429,8 @@ dialog.lightbox {
     }
 }
 
-.desk-writing {
-    max-width: $max-width-prose;
-    margin-left: 280px;
-
-    .article-body {
-        margin-left: 0;
-    }
+.desk-writing .article-body {
+    margin-left: 0;
 }
 
 .desk-tools {
@@ -4585,10 +4539,6 @@ dialog.lightbox {
         height: 0;
         color: var(--color-text-light);
         pointer-events: none;
-    }
-
-    [data-placeholder]::after {
-        content: none;
     }
 
     > :first-child {
@@ -4766,12 +4716,6 @@ dialog.lightbox {
     }
 }
 
-@media (max-width: 1100px) {
-    .desk-writing {
-        margin-left: 0;
-    }
-}
-
 @media (max-width: 699px) {
     // Writing on a phone: the keyboard takes half the screen, so the site's own header steps aside.
     .is-writing {
@@ -4821,18 +4765,12 @@ dialog.lightbox {
         padding: 0 0.6rem;
     }
 
-    // "Seguir escribiendo" does not fit beside Publicar: the saved line goes under the buttons.
-    .is-preview .desk-saved[data-state] {
-        order: 5;
-        flex-basis: 100%;
-        padding-bottom: 0.5rem;
-    }
-
     .is-preview .desk-back {
         margin-right: auto;
     }
 
-    // A long warning takes a line of its own under the buttons.
+    // Under the buttons: a long warning, and the saved line of the preview, whose button is wider.
+    .is-preview .desk-saved,
     .desk-saved:not([data-state='saved'], [data-state='waiting'], [data-state='']) {
         order: 5;
         flex-basis: 100%;
@@ -4906,7 +4844,7 @@ dialog.lightbox {
 
 // Eight tools do not fit: the last one is cut and fades, to say that the row moves.
 @media (max-width: 367px) {
-    .desk-saved[data-state] {
+    .desk-saved {
         order: 5;
         flex-basis: 100%;
         padding-bottom: 0.5rem;

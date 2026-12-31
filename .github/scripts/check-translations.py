@@ -49,7 +49,7 @@ def check():
             continue
         fields, body = read_page(source)
         # The author's page is for him alone.
-        if fields.get('draft') or fields.get('extra', {}).get('spanish_only'):
+        if fields.get('draft') or fields.get('extra', {}).get('private'):
             continue
         for language in ('en', 'it'):
             target = source.with_suffix(f'.{language}.md')

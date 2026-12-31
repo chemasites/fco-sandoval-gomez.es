@@ -6,6 +6,5 @@ in_search_index = false
 
 [extra]
 noindex = true
-spanish_only = true
 private = true
 +++
