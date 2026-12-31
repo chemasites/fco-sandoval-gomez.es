@@ -2,6 +2,7 @@
 title = "Prueba técnica"
 description = "Comprobación de la web. Se borra en unos minutos."
 date = 2010-01-01
+draft = true
 
 [extra]
 source_issue = 35
