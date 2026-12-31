@@ -1,4 +1,7 @@
-<div class="search-container">
+<div class="search-container"
+    data-loading="{% if lang == 'en' %}Loading search…{% elif lang == 'it' %}Caricamento ricerca…{% else %}Cargando búsqueda…{% endif %}"
+    data-load-error="{% if lang == 'en' %}Search could not load. Close and reopen to retry.{% elif lang == 'it' %}Ricerca non disponibile. Chiudi e riapri per riprovare.{% else %}No se pudo cargar la búsqueda. Cierra y vuelve a abrir para reintentar.{% endif %}"
+    data-no-results="{% if lang == 'en' %}{{ config.extra.i18n.en.search_no_results }}{% elif lang == 'it' %}{{ config.extra.i18n.it.search_no_results }}{% else %}{{ config.extra.i18n.es.search_no_results }}{% endif %}">
     <button class="search-toggle" aria-label="{% if lang == 'en' %}Toggle search{% elif lang == 'it' %}Attiva ricerca{% else %}Activar búsqueda{% endif %}" aria-expanded="false">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
@@ -18,11 +21,3 @@
         <div id="search-results" class="search-results" role="region" aria-label="{% if lang == 'en' %}Search results{% elif lang == 'it' %}Risultati della ricerca{% else %}Resultados de búsqueda{% endif %}"></div>
     </div>
 </div>
-<script>
-    window.searchConfig = {
-        lang: "{{ lang or 'es' }}",
-        loading: "{% if lang == 'en' %}Loading search…{% elif lang == 'it' %}Caricamento ricerca…{% else %}Cargando búsqueda…{% endif %}",
-        loadError: "{% if lang == 'en' %}Search could not load. Close and reopen to retry.{% elif lang == 'it' %}Ricerca non disponibile. Chiudi e riapri per riprovare.{% else %}No se pudo cargar la búsqueda. Cierra y vuelve a abrir para reintentar.{% endif %}",
-        noResults: "{% if lang == 'en' %}{{ config.extra.i18n.en.search_no_results }}{% elif lang == 'it' %}{{ config.extra.i18n.it.search_no_results }}{% else %}{{ config.extra.i18n.es.search_no_results }}{% endif %}"
-    };
-</script>

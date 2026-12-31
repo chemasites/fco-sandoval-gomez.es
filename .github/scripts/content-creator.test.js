@@ -374,3 +374,25 @@ describe('content owned by an issue', () => {
     expect(() => createContent('### Título\n\nSolo título', ['nuevo-articulo'])).toThrow(new FormError('Falta un campo obligatorio: Descripción'));
   });
 });
+
+describe('a post is text, never a program', () => {
+  const publish = contenido => createContent(`### Título\n\nCasa\n\n### Descripción\n\nUna casa.\n\n### Categoría\n\nPatrimonio\n\n### Contenido\n\n${contenido}`, ['nuevo-articulo'], { defaultDate: '2030-01-01' }).content;
+
+  it.each([
+    '{{ get_env(name="X") }}', '{{load_data(path="config.toml")}}', '{% set x = 1 %}', '{%- if true %}', '{# nota #}', '{{{% <media align="left"> %}',
+    '{% <media align="{{ x }}"> %}', '{{ <youtube id="a" x={get_env(name="X")} /> }}', '```\n{{ x }}\n```', '<script>alert(1)</script>', '<SCRIPT src=//x>', 
+    '<div>\n<script>x</script>\n</div>', '<img src=x onerror=alert(1)>', '<img src="x"onerror="alert(1)">', '<img/onerror=alert(1) src=x>', '<meta http-equiv=refresh content="0;url=//x">',
+    '<iframe src="//x"></iframe>', '<svg><animate onbegin=alert(1)>', '<style>*{display:none}</style>', '<form action="//x">', '<javascript:alert(1)>', '<base href="//x">',
+    'Hola <b <meta http-equiv=refresh content="0;url=//x">', '<https:<link rel=stylesheet href="//x">', '<b <style>*{}', '<x@<meta charset=x>', '<!-- <meta charset=x>', 
+    '<a title=">" style="position:fixed">x</a>', '<div style="position:fixed">x</div>', '<div id="lightbox">x</div>', '<div class="lightbox">x</div>', '<a/style=x>',
+  ])('refuses %j', code => expect(() => publish(`Antes.\n\n${code}\n\nDespués.`)).toThrow('código'));
+
+  it.each([
+    '{% <media align="left"> %}\n![](/a.jpg)\n\nTexto\n{% </media> %}', '{% <gallery id="g-1"> %}\nimages/a.jpg\n{% </gallery> %}', '{{ <youtube id="a_B-1" /> }}',
+    '<img width="10" alt="Una foto" src="/a.jpg" />', '<https://example.com>', '<div>algo</div>', 'De 3 < 5', 'Uno { dos } &#123;&#123; tres',
+  ])('publishes %j', text => expect(publish(text)).toContain(text));
+
+  it('leaves a sign that he typed as a sign', () => expect(publish('Un \\<script> escrito')).toContain('Un &lt;script> escrito'));
+
+  it.each(['a<b', '<style', '<a title="<" style="x">'])('leaves the open sign of %j as a sign', text => expect(publish(text)).toContain(text.replace('<', '&lt;')));
+});

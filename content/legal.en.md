@@ -17,7 +17,7 @@ This website respects your privacy and complies with the General Data Protection
 
 This website uses the following third-party services:
 
-- **Cronitor RUM:** A web performance monitoring service that collects anonymous data about page load times and site performance.
+- **Monitor.io (formerly Cronitor):** A web performance monitoring service that collects anonymous data about page load times and site performance.
 
 - **YouTube:** When you play an embedded YouTube video, this service may collect viewing data according to its own privacy policy.
 
@@ -33,5 +33,5 @@ This website may use technical cookies necessary for its operation. The third-pa
 
 ## Your Rights
 
-Since this website does not collect personal data directly, there is no information to manage. For data collected by third-party services (Cronitor, YouTube), please refer to their respective privacy policies. If you wish, you can block these services using browser extensions.
+Since this website does not collect personal data directly, there is no information to manage. For data collected by third-party services (Monitor.io, YouTube), please refer to their respective privacy policies. If you wish, you can block these services using browser extensions.
 

@@ -90,7 +90,11 @@ function updateLightboxImage() {
     document.getElementById('lightbox-counter').textContent = `${currentIndex + 1} / ${articleImages.length}`;
 }
 initArticleLightbox();
-document.getElementById('lightbox').addEventListener('keydown', function(e) {
+const lightbox = document.getElementById('lightbox');
+lightbox.addEventListener('click', closeLightbox);
+lightbox.querySelector('.lightbox-prev').addEventListener('click', event => navigateLightbox(event, -1));
+lightbox.querySelector('.lightbox-next').addEventListener('click', event => navigateLightbox(event, 1));
+lightbox.addEventListener('keydown', function(e) {
     if (e.key === 'ArrowLeft') navigateLightbox(e, -1);
     if (e.key === 'ArrowRight') navigateLightbox(e, 1);
 });

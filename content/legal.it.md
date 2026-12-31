@@ -17,7 +17,7 @@ Questo sito web rispetta la tua privacy e rispetta il Regolamento Generale sulla
 
 Questo sito web utilizza i seguenti servizi di terze parti:
 
-- **Cronitor RUM:** Un servizio di monitoraggio delle prestazioni web che raccoglie dati anonimi sui tempi di caricamento delle pagine e sulle prestazioni del sito.
+- **Monitor.io (già Cronitor):** Un servizio di monitoraggio delle prestazioni web che raccoglie dati anonimi sui tempi di caricamento delle pagine e sulle prestazioni del sito.
 
 - **YouTube:** Quando riproduci un video YouTube incorporato, questo servizio può raccogliere dati di visualizzazione secondo la propria informativa sulla privacy.
 
@@ -33,5 +33,5 @@ Questo sito web può utilizzare cookie tecnici necessari per il suo funzionament
 
 ## I tuoi diritti
 
-Poiché questo sito web non raccoglie dati personali direttamente, non ci sono informazioni da gestire. Per i dati raccolti da servizi di terze parti (Cronitor, YouTube), consulta le rispettive informative sulla privacy. Se lo desideri, puoi bloccare questi servizi tramite estensioni del browser.
+Poiché questo sito web non raccoglie dati personali direttamente, non ci sono informazioni da gestire. Per i dati raccolti da servizi di terze parti (Monitor.io, YouTube), consulta le rispettive informative sulla privacy. Se lo desideri, puoi bloccare questi servizi tramite estensioni del browser.
 

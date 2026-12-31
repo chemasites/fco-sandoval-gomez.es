@@ -205,6 +205,30 @@ function formatDate(dateStr) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : null;
 }
 
+// Zola runs what is between these marks when it builds the site, so only the three pieces of the posts may use them.
+const MARK = /\{[{%#]/g;
+const PIECE = /\{% <(?:media align="(?:left|right)"|gallery(?: id="[\w-]+")?)> %\}|\{% <\/(?:media|gallery)> %\}|\{\{ <youtube id="[\w-]+" \/> \}\}/y;
+const TAGS = 'a|b|blockquote|br|code|div|em|figcaption|figure|h2|h3|h4|hr|i|img|li|ol|p|pre|s|small|span|strong|sub|sup|table|tbody|td|th|thead|tr|u|ul';
+const HTML = new RegExp(`^<(?:/(?:${TAGS})\\s*|(?:${TAGS})(?:\\s+(?:align|alt|height|href|src|title|width)="[^"]*")*\\s*/?|!--.*--|https?://\\S*|[\\w.+-]+@[\\w.-]+)>$`, 'is');
+
+// A post is text, never a program: the author's page gives this right to whoever has his password.
+function onlyText(content) {
+  let text = content.replace(/\\</g, '&lt;');
+  const refuse = code => { throw new FormError(`El texto contiene código que no se puede publicar: ${code.split('\n')[0].slice(0, 40)}`); };
+  let markup = text;
+  for (const { index } of text.matchAll(MARK)) {
+    PIECE.lastIndex = index;
+    const [piece] = PIECE.exec(text) ?? refuse(text.slice(index));
+    markup = markup.slice(0, index) + ' '.repeat(piece.length) + markup.slice(index + piece.length);
+  }
+  // Each one ends at the next sign, so none hides inside another. One that is not closed is a sign in the text, as in a<b.
+  for (const { 0: tag, index } of [...markup.matchAll(/<[a-z!/?][^<>]*>?/gi)].reverse()) {
+    if (!tag.endsWith('>')) text = `${text.slice(0, index)}&lt;${text.slice(index + 1)}`;
+    else if (!HTML.test(tag)) refuse(tag);
+  }
+  return text;
+}
+
 /**
  * Generate content for articulos
  */
@@ -339,6 +363,8 @@ function createContent(body, labels, { defaultDate, issueNumber, published = fal
       if (!url || !['https:', 'http:'].includes(url.protocol)) throw new FormError(`URL no válida: ${FIELD_LABELS[field]}`);
     }
   }
+
+  if (data.contenido) data.contenido = onlyText(data.contenido);
 
   let result;
 

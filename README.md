@@ -67,8 +67,14 @@ With the password, someone can publish posts and read the drafts. They cannot ch
 the code or the thesis annex: a rule in the annex repository closes its `main` to
 direct pushes. Keep that rule.
 
-`static/js/vendor/prosemirror.js` is the text editor library. `npm run vendor` in
-`.github/scripts` builds it again.
+What he publishes is text, never a program. `onlyText` in `content-creator.js` admits
+three pieces of Zola and plain HTML, and refuses the rest. The policy in `head.html`
+lets the browser run only scripts of this site, so load none from another domain and
+write none inside a template.
+
+`static/js/vendor/` holds the text editor library and the visit counter of Monitor.io
+(formerly Cronitor), in fixed versions. `npm run vendor` in `.github/scripts` builds
+them again.
 
 #### Change the password or the tokens
 

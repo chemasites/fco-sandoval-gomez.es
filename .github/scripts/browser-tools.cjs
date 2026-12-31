@@ -11,11 +11,11 @@ function readAsset(root, pathname) {
   return fs.existsSync(file) ? { body: fs.readFileSync(file), contentType: TYPES[path.extname(file)] || 'application/octet-stream' } : null;
 }
 
-function sendAsset(response, root, pathname, headers) {
+function sendAsset(response, root, pathname, headers, edit = body => body) {
   const asset = readAsset(root, pathname);
   const { body, contentType } = asset ?? readAsset(root, '/404.html');
   response.writeHead(asset ? 200 : 404, { 'content-type': contentType, ...headers });
-  response.end(body);
+  response.end(contentType === 'text/html' ? edit(body.toString()) : body);
 }
 
 // Playwright is loaded here, so the demo runs without it.

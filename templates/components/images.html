@@ -15,7 +15,6 @@
     height="267"
     loading="lazy"
     decoding="async"
-    onload="this.parentElement.classList.add('loaded')"
 >
 {% else %}
 {% set image_400 = resize_image(path=url, width=400, op="fit_width", format="webp", quality=80) %}
@@ -31,7 +30,6 @@
     height="{{ image_400.height }}"
     loading="lazy"
     decoding="async"
-    onload="this.parentElement.classList.add('loaded')"
 >
 {% endif %}
 {% endcomponent images.card_image %}
@@ -51,7 +49,6 @@
     loading="eager"
     decoding="async"
     fetchpriority="high"
-    onload="this.parentElement.classList.add('loaded')"
 >
 {% else %}
 {% set image_800 = resize_image(path=url, width=800, op="fit_width", format="webp", quality=80) %}
@@ -68,14 +65,12 @@
     loading="eager"
     decoding="async"
     fetchpriority="high"
-    onload="this.parentElement.classList.add('loaded')"
 >
 {% endif %}
 {% endcomponent images.hero_image %}
 
 {# Optimized gallery image (lazy loaded, medium sizes) #}
-{# onclick: optional click handler for lightbox #}
-{% component images.gallery_image(url, alt="", onclick="", sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw") %}
+{% component images.gallery_image(url, alt="", sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw") %}
 {% if url is starting_with(pat="http") %}
 <img
     data-full-src="{{ url }}"
@@ -87,8 +82,6 @@
     height="400"
     loading="lazy"
     decoding="async"
-    {% if onclick %}onclick="{{ onclick }}"{% endif %}
-    onload="this.parentElement.classList.add('loaded')"
 >
 {% else %}
 {% set image_400 = resize_image(path=url, width=400, op="fit_width", format="webp", quality=80) %}
@@ -105,8 +98,6 @@
     height="{{ image_600.height }}"
     loading="lazy"
     decoding="async"
-    {% if onclick %}onclick="{{ onclick }}"{% endif %}
-    onload="this.parentElement.classList.add('loaded')"
 >
 {% endif %}
 {% endcomponent images.gallery_image %}

@@ -6,11 +6,13 @@ const http = require('node:http');
 const { closeBrowser, openBrowser, overflows, readAsset, runChecks, sendAsset } = require('./browser-tools.cjs');
 const { deriveKey, sealPage } = require('./lock-page');
 const root = path.resolve(process.argv[2] || 'public');
-const server = http.createServer((request, response) => sendAsset(response, root, new URL(request.url, 'http://localhost').pathname));
+// The pages run only the scripts of their own site, so here they must name this address.
+const moved = html => html.replaceAll('https://fco-sandoval-gomez.es', `http://127.0.0.1:${server.address().port}`);
+const server = http.createServer((request, response) => sendAsset(response, root, new URL(request.url, 'http://localhost').pathname, {}, moved));
 
 // The author's page as it is deployed: sealed, and open only with the password. What is inside has its own author-checks.cjs.
 async function checkLock(origin, context) {
-  const html = name => fs.readFileSync(path.join(root, name, 'index.html'), 'utf8');
+  const html = name => moved(fs.readFileSync(path.join(root, name, 'index.html'), 'utf8'));
   const body = sealPage(html('escribir'), html('clave'), deriveKey('año de zaguán y forja'));
   assert.doesNotMatch(body, /TOKEN/, 'The keys travel sealed');
   const page = await (await context({ viewport: { width: 390, height: 844 } })).newPage();
@@ -143,7 +145,10 @@ runChecks(async () => {
       }
       return route.abort();
     });
-    ctx.on('page', page => page.on('pageerror', error => errors.push(error.message)));
+    ctx.on('page', page => {
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('console', message => { if (message.text().includes('Content Security Policy')) errors.push(message.text()); });
+    });
     return ctx;
   }
   try {

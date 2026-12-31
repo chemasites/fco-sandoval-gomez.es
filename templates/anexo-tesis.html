@@ -7,13 +7,7 @@
 {% set annex = load_data(path="data/anexo-tesis.json", required=false) %}
 {% if annex %}
 <link rel="preload" href="/{{ annex.folder }}/001.webp" as="image" type="image/webp" fetchpriority="high">
-{# Hide the plain list of pages while the book loads, and bring it back if the book never starts. #}
-<script>
-    document.documentElement.classList.add('annex-js');
-    addEventListener('load', function () {
-        if (document.getElementById('annex-viewer').hidden) document.documentElement.classList.remove('annex-js');
-    });
-</script>
+<script src="{{ get_url(path='js/anexo-tesis-inicio.js', cachebust=true) }}"></script>
 <script defer src="{{ get_url(path='js/anexo-tesis.js', cachebust=true) }}"></script>
 {% endif %}
 {% endblock %}

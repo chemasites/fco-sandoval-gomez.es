@@ -6,9 +6,10 @@
     "test": "jest && node --test author-texts.test.mjs",
     "test:watch": "jest --watch",
     "test:browser": "node browser-checks.cjs",
-    "vendor": "esbuild vendor/prosemirror.js --bundle --format=esm --minify --target=es2022 --outfile=../../static/js/vendor/prosemirror.js '--banner:js=/* ProseMirror (https://prosemirror.net) and markdown-it (https://github.com/markdown-it/markdown-it), MIT License. Built with npm run vendor. */'"
+    "vendor": "esbuild vendor/prosemirror.js --bundle --format=esm --minify --target=es2022 --outfile=../../static/js/vendor/prosemirror.js '--banner:js=/* ProseMirror (https://prosemirror.net) and markdown-it (https://github.com/markdown-it/markdown-it), MIT License. Built with npm run vendor. */' && esbuild vendor/visits.js --bundle --format=iife --minify --target=es2022 --outfile=../../static/js/vendor/visits.js '--banner:js=/* Cronitor RUM (https://github.com/cronitorio/cronitor-rum-js), Apache License 2.0. Built with npm run vendor. */'"
   },
   "devDependencies": {
+    "@cronitorio/cronitor-rum": "0.4.2",
     "esbuild": "^0.28.2",
     "jest": "^29.7.0",
     "js-yaml": "^5.6.2",

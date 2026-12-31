@@ -36,6 +36,8 @@ jobs:
         uses: actions/checkout@v4.2.2
         with:
           fetch-depth: 0
+          # Zola reads what the posts ask for: no key may lie in the folder while it builds.
+          persist-credentials: false
           # Forms publish in parallel: build the tip of main so a slower run never deploys a site without a newer post.
           ref: ${{ inputs.revision && 'main' || github.sha }}
 

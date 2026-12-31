@@ -10,6 +10,7 @@ class Metadata(HTMLParser):
     def __init__(self):
         super().__init__()
         self.meta, self.alternates, self.blocks, self.images = {}, {}, [], []
+        self.scripts = []
         self.in_json = False
         self.in_h1 = False
         self.headings = []
@@ -20,11 +21,13 @@ class Metadata(HTMLParser):
             self.in_h1 = True
             self.headings.append('')
         if tag == 'meta':
-            self.meta[attrs.get('name', attrs.get('property'))] = attrs.get('content')
+            self.meta[attrs.get('name', attrs.get('property', attrs.get('http-equiv')))] = attrs.get('content')
         if tag == 'link' and 'hreflang' in attrs:
             self.alternates[attrs['hreflang']] = attrs['href']
         if tag == 'img' and attrs.get('src'):
             self.images.append(attrs['src'])
+        if tag == 'script' and attrs.get('src'):
+            self.scripts.append(attrs['src'])
         if tag == 'script' and attrs.get('type') == 'application/ld+json':
             self.in_json = True
             self.blocks.append('')
@@ -76,6 +79,12 @@ for file, metadata in parsed.items():
         url = urlparse(source)
         if url.netloc in ('', urlparse(metadata.meta.get('og:url', '')).netloc) and url.path:
             assert (root / unquote(url.path.lstrip('/'))).exists(), (file, 'missing image', source)
+
+# Only programs of this site may run in it.
+for file, metadata in parsed.items():
+    assert metadata.meta.get('refresh') or "script-src 'self'" in metadata.meta.get('Content-Security-Policy', ''), (file, 'lets any script run')
+    for source in metadata.scripts:
+        assert urlparse(source).netloc in ('', urlparse(metadata.meta['og:url']).netloc), (file, 'script of others', source)
 
 # Pages that ask to stay out of search engines must not be offered to them elsewhere.
 listings = {name: (root / name).read_text() for name in ('sitemap.xml', 'atom.xml', 'search_index.es.js')}

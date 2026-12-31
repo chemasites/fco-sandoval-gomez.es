@@ -4,6 +4,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="google" content="notranslate">
 
+{# Only programs of this site run, whatever a post carries. The author's page and its door need two inline ones. #}
+{% set private = page and page.extra.private %}
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'{% if private %} 'unsafe-inline'{% endif %}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://www.youtube.com">
+
 {# Favicon #}
 <link rel="icon" type="image/x-icon" href="{{ get_url(path='images/sando-navbar.ico') }}">
 
@@ -98,16 +102,7 @@
 
 <link rel="stylesheet" href="{{ get_url(path='style.css', cachebust=true) }}">
 
-{# Theme flash prevention - must run synchronously before page renders #}
-<script>
-    (function() {
-        var theme;
-        try { theme = localStorage.getItem('theme'); } catch (error) { /* Use the system preference. */ }
-        if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('theme-dark');
-        }
-    })();
-</script>
+<script src="{{ get_url(path='js/theme.js', cachebust=true) }}"></script>
 
 {# Search Script #}
 <script defer src="{{ get_url(path='js/search.js', cachebust=true) }}"></script>
@@ -225,11 +220,7 @@
 }
 </script>
 
-{# Cronitor RUM. Not where a password or a key is: it is somebody else's script. #}
-{% if not (page and page.extra.private) %}
-<script async src="https://rum.cronitor.io/script.js"></script>
-<script>
-    window.cronitor = window.cronitor || function() { (window.cronitor.q = window.cronitor.q || []).push(arguments); };
-    cronitor('config', { clientKey: '{{ config.extra.cronitor_client_key }}' });
-</script>
+{# Counts visits. Not on the author's page. #}
+{% if not private %}
+<script async src="{{ get_url(path='js/vendor/visits.js', cachebust=true) }}" data-key="{{ config.extra.cronitor_client_key }}"></script>
 {% endif %}

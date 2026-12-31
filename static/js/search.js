@@ -1,10 +1,9 @@
 (function() {
     'use strict';
 
-    var config = window.searchConfig || {
-        lang: 'es',
-        noResults: 'No se encontraron resultados'
-    };
+    var container = document.querySelector('.search-container');
+    if (!container) return;
+    var config = Object.assign({ lang: document.documentElement.lang }, container.dataset);
 
     var searchToggle, searchBox, searchInput, searchResults;
     var documents = [];

@@ -4,12 +4,7 @@
 {% block head %}
 {# GitHub Pages serves the root 404 for every locale. Open the localized fallback. #}
 {% if not page %}
-<script>
-(function () {
-    var locale = location.pathname.split('/')[1];
-    if (locale === 'en' || locale === 'it') location.replace('/' + locale + '/404/');
-})();
-</script>
+<script src="{{ get_url(path='js/404.js', cachebust=true) }}"></script>
 {% endif %}
 {% endblock %}
 
