@@ -1768,63 +1768,41 @@ blockquote {
     border-bottom: 1px solid var(--color-on-slate-rule);
 }
 
-.footer-logo {
-    font-family: $font-serif;
-    font-size: 1.5rem;
-    font-weight: 300;
-    color: var(--color-on-slate);
-    margin-bottom: 0.75rem;
-}
-
 .footer-about p {
     font-size: 0.9375rem;
     margin: 0;
-    max-width: 40ch;
 }
 
-.footer-nav h4,
-.footer-contact h4 {
-    @extend %label;
-    color: var(--color-on-slate-muted);
-    margin-bottom: 1.25rem;
-}
-
-.footer-nav ul,
-.footer-contact ul {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-}
-
-.footer-nav a,
-.footer-contact a {
-    font-size: 0.9375rem;
+.footer-about .footer-name {
+    margin-bottom: 0.75rem;
+    font-family: $font-serif;
+    font-size: 1.5rem;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
     color: var(--color-on-slate);
-    transition: color 0.2s;
+}
 
-    &:hover {
-        color: var(--color-on-slate-link);
+.footer-links {
+    h2 {
+        @extend %label;
+        margin-bottom: 1rem;
+        color: var(--color-on-slate-muted);
     }
-}
 
-.footer-nav a {
-    display: inline-block;
-    padding: 0.25rem 0;
-}
+    a {
+        display: inline-block;
+        padding: 0.25rem 0;
+        font-size: 0.9375rem;
+        font-weight: 400;
+        color: var(--color-on-slate);
+        overflow-wrap: anywhere;
+        transition: color 0.2s;
 
-.footer-contact .email-link {
-    color: var(--color-on-slate-link);
-}
-
-.email-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    overflow-wrap: anywhere;
-}
-
-.email-icon {
-    flex-shrink: 0;
+        &:hover {
+            color: var(--color-on-slate-link);
+        }
+    }
 }
 
 .footer-bottom {
@@ -1842,6 +1820,10 @@ blockquote {
     }
 
     a {
+        display: inline-block;
+        padding: 0.375rem 0;
+        font-size: inherit;
+        font-weight: inherit;
         color: var(--color-on-slate-link);
 
         &:hover {
@@ -2345,7 +2327,7 @@ blockquote {
 
     &[href*="localhost"]::after,
     &[href*="127.0.0.1"]::after,
-    .site-footer &[href*="chemaclass."]::after {
+    .site-footer &::after {
         display: none;
     }
 }
@@ -2806,8 +2788,12 @@ blockquote {
     }
 
     .footer-grid {
-        grid-template-columns: 1fr;
-        gap: 2rem;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 2.5rem 2rem;
+    }
+
+    .footer-links a {
+        padding: 0.625rem 0;
     }
 
     .contact-grid {
@@ -2845,6 +2831,7 @@ blockquote {
     .footer-bottom {
         flex-direction: column;
         align-items: flex-start;
+        gap: 0.25rem;
     }
 }
 
