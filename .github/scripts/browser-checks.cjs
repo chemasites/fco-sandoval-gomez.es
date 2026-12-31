@@ -36,6 +36,8 @@ async function checkLock(origin, context) {
   await password.fill('otra');
   await password.press('Enter');
   await page.getByText('Contraseña incorrecta.').waitFor();
+  assert.equal(await password.getAttribute('aria-invalid'), 'true');
+  assert.equal(await overflows(page), false);
   assert.equal(await desk.count(), 0);
   // As a Mac may write it, and with the space that phones add.
   await password.fill('año de zaguán y forja '.normalize('NFD'));

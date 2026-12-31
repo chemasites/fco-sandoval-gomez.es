@@ -1,6 +1,6 @@
 # Guía para publicar en la web
 
-Todo se hace desde una página: **https://fco-sandoval-gomez.es/escribir/**. Se abre con contraseña. Guarda la dirección en favoritos o en la pantalla de inicio del móvil.
+Todo se hace desde una página: **https://fco-sandoval-gomez.es/escribir/**. Guárdala en favoritos o en la pantalla de inicio del móvil. Se abre con una contraseña que el navegador recuerda. Si pasas más de una semana sin entrar, puede que te la vuelva a pedir.
 
 ## Escribir algo nuevo
 

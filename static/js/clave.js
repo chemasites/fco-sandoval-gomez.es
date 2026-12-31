@@ -1,8 +1,8 @@
 // Opens the page sealed by .github/scripts/lock-page.js.
 (() => {
     const REMEMBERED = 'author-key';
-    const main = document.querySelector('main');
-    const form = main.querySelector('form');
+    const form = document.querySelector('form');
+    const field = form.elements.password;
     const status = form.querySelector('[role="status"]');
     const [iterations, salt, iv, sealed] = form.dataset.sealed.split('.');
     const bytes = text => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));
@@ -23,18 +23,20 @@
     }
 
     function show() {
-        main.hidden = false;
-        form.elements.password.focus();
+        form.hidden = false;
+        field.focus();
     }
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
+        field.removeAttribute('aria-invalid');
         status.textContent = 'Entrando…';
         try {
-            await open(await deriveKey(form.elements.password.value.trim().normalize('NFC')));
+            await open(await deriveKey(field.value.trim().normalize('NFC')));
         } catch (error) {
             status.textContent = error.name === 'OperationError' ? 'Contraseña incorrecta.' : 'No se ha podido abrir la página. Recárgala e inténtalo de nuevo.';
-            form.elements.password.select();
+            field.setAttribute('aria-invalid', 'true');
+            field.select();
         }
     });
 

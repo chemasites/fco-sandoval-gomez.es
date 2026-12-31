@@ -1,0 +1,5 @@
+<a href="{% if lang != config.default_language %}/{{ lang }}{% endif %}/" class="logo">
+    {% set portrait = resize_image(path="images/sando-navbar.jpg", width=88, height=88, op="fill", format="webp", quality=85) %}
+    <img src="{{ portrait.url }}" alt="Francisco Sandoval Gómez" class="logo-photo" width="44" height="44" decoding="async">
+    <span class="site-name">Francisco Sandoval Gómez</span>
+</a>

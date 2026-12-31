@@ -4,11 +4,7 @@
 {% if lang == "en" %}{% set lang_prefix = "/en" %}{% elif lang == "it" %}{% set lang_prefix = "/it" %}{% endif %}
 <header class="site-header">
     <div class="container">
-        <a href="{{ lang_prefix }}/" class="logo">
-            {% set portrait = resize_image(path="images/sando-navbar.jpg", width=88, height=88, op="fill", format="webp", quality=85) %}
-            <img src="{{ portrait.url }}" alt="Francisco Sandoval Gómez" class="logo-photo" width="44" height="44" decoding="async">
-            <span class="site-name">Francisco Sandoval Gómez</span>
-        </a>
+        {% include "partials/logo.html" %}
         <nav id="main-nav" class="main-nav">
             <ul>
                 <li><a href="{{ lang_prefix }}/articulos/" {% if full_path is containing(pat="/articulos") %}class="active"{% endif %}>{% if lang == "en" %}Articles{% elif lang == "it" %}Articoli{% else %}Artículos{% endif %}</a></li>

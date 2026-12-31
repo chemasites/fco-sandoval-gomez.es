@@ -3691,79 +3691,67 @@ dialog.lightbox {
     }
 }
 
-// The door to the author's page: a frame that stands on the street.
+// The door to the author's page: a page like the others, where the line under the title is the field.
 .door {
-    display: grid;
-    grid-template-rows: 1fr auto minmax(4rem, 20svh);
-    justify-items: center;
-    min-height: 100svh;
-
-    main {
-        position: relative;
-        grid-row: 2;
-        width: min(100% - 2.5rem, 22rem);
-        padding: 2rem 1.75rem;
-        border: 1px solid var(--color-text);
-        border-bottom: 0;
-
-        &::after {
-            content: '';
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            width: 100vw;
-            border-top: 1px solid var(--color-text);
-            transform: translateX(-50%);
-        }
-
-        > a {
-            @extend %mono;
-            display: inline-flex;
-            align-items: center;
-            min-height: 44px;
-            color: var(--color-text-light);
-        }
-    }
-
-    h1 {
-        margin: 0.5rem 0 2rem;
-        font-size: 2rem;
-    }
-
     form {
-        display: grid;
-        gap: 0.75rem;
+        max-width: 34rem;
     }
 
-    input {
-        width: 100%;
-        min-height: 48px;
-        padding: 0 0.9rem;
-        font: inherit;
-        color: inherit;
-        background: var(--color-bg-light);
-        border: 1px solid var(--color-text-light);
-        border-radius: 0;
-
-        &:focus-visible {
-            outline: 2px solid var(--color-accent);
-            outline-offset: 2px;
-        }
-    }
-
-    .btn {
-        justify-content: center;
+    .page-header {
+        padding-bottom: 0.5rem;
     }
 
     p {
-        margin: 0;
+        margin: 1rem 0 0;
         font-size: 0.9375rem;
         color: var(--color-text-light);
     }
+}
 
-    .door-help,
-    noscript {
-        grid-row: 2;
+.door-line {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid var(--color-text);
+
+    &:has(input:focus) {
+        border-color: var(--color-accent);
+        box-shadow: 0 1px 0 var(--color-accent);
+    }
+
+    &:has([aria-invalid='true']) + p {
+        color: var(--color-text);
+    }
+
+    input {
+        flex: 1;
+        min-width: 0;
+        height: 3.5rem;
+        padding: 0;
+        font: 1.5rem $font-sans;
+        color: inherit;
+        caret-color: var(--color-accent);
+        background: none;
+        border: 0;
+        outline: 0;
+
+        &::selection {
+            background: var(--color-highlight);
+        }
+
+        // Browsers paint a field that they have filled in.
+        &:autofill {
+            box-shadow: inset 0 0 0 4rem var(--color-bg);
+            -webkit-text-fill-color: var(--color-text);
+        }
+    }
+
+    button {
+        min-height: 44px;
+        padding: 0;
+        background: none;
+        border: 0;
+        cursor: pointer;
     }
 }
 
