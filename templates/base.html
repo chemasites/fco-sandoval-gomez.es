@@ -32,6 +32,6 @@
         <button class="lightbox-next" onclick="navigateLightbox(event, 1)" aria-label="{{ config.extra.i18n[lang].btn_next }}">&#10095;</button>
     </dialog>
 
-    <script defer src="{{ get_url(path='js/main.js') }}"></script>
+    <script defer src="{{ get_url(path='js/main.js', cachebust=true) }}"></script>
 </body>
 </html>

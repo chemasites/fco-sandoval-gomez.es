@@ -14,7 +14,7 @@
         if (document.getElementById('annex-viewer').hidden) document.documentElement.classList.remove('annex-js');
     });
 </script>
-<script defer src="{{ get_url(path='js/anexo-tesis.js') }}"></script>
+<script defer src="{{ get_url(path='js/anexo-tesis.js', cachebust=true) }}"></script>
 {% endif %}
 {% endblock %}
 
