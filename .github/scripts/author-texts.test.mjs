@@ -26,6 +26,8 @@ const posts = sections.flatMap(section => fs.readdirSync(path.join(root, 'conten
   .filter(name => /^\d{4}-/.test(name)).map(name => `${section}/${name}`));
 const send = (body, kind, issueNumber, folder) => creator.saveContent(creator.createContent(body, [kind], { issueNumber, defaultDate: '2030-01-01' }), fs, folder);
 const lines = front => front.split('\n').filter(Boolean).map(line => line.replace(/^category = .*/, category => category.toLowerCase()));
+// Publishing puts these two again: the issue that sent the post, and whether it is off the site.
+const own = front => lines(front).filter(line => !/^(?:source_issue|draft) = /.test(line));
 // Spaces that Markdown does not show.
 const seen = body => body.replace(/[ \t]+\n/g, '\n').replace(/\n\n(?=\{% <\/media)/g, '\n').replace(/([^\n])\n(?=[^\n{!<-])/g, '$1 ').trim();
 const split = text => /^\+\+\+\n([\s\S]*?)\n\+\+\+\n?([\s\S]*)$/.exec(text).slice(1);
@@ -42,7 +44,7 @@ test('opening a published post and sending it untouched changes nothing', t => {
     send(issueBody(form, { fields, file }, '2030-01-01T00:00:00Z'), kind, 900 + index, folder);
     const [oldFront, oldBody] = split(before);
     const [front, body] = split(fs.readFileSync(path.join(folder, file), 'utf8'));
-    assert.deepEqual(new Set(lines(front)), new Set([...lines(oldFront), `source_issue = ${900 + index}`]), file);
+    assert.deepEqual(new Set(lines(front)), new Set([...own(oldFront), `source_issue = ${900 + index}`]), file);
     assert.equal(seen(body), seen(oldBody), file);
   });
   assert.equal(fs.readdirSync(folder, { recursive: true }).filter(name => /\d{4}-.*\.md$/.test(name)).length, posts.length, 'no post is written twice');
@@ -60,7 +62,7 @@ test('a withdrawn post leaves the site and comes back as it was', t => {
   assert.match(split(fs.readFileSync(path.join(folder, file), 'utf8'))[0], /^draft = true$/m);
   send(issueBody(form, { fields: readPost(form, before), file }, 'later'), 'nuevo-articulo', 77, folder);
   const [front, article] = split(fs.readFileSync(path.join(folder, file), 'utf8'));
-  assert.deepEqual(new Set(lines(front)), new Set([...lines(split(before)[0]), 'source_issue = 77']));
+  assert.deepEqual(new Set(lines(front)), new Set([...own(split(before)[0]), 'source_issue = 77']));
   assert.equal(article.trim(), split(before)[1].trim());
 });
 
