@@ -9,7 +9,11 @@ function leftovers(root) {
   if (!fs.existsSync(lock)) return [];
   const hash = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16);
   const same = Object.entries(JSON.parse(fs.readFileSync(lock, 'utf8')).example ?? {}).filter(([name, was]) => fs.existsSync(path.join(root, name)) && hash(path.join(root, name)) === was).map(([name]) => name);
-  if (/ejemplo\.es/i.test(readConfig(root))) same.push('config.toml (ejemplo.es)');
+  for (const words of ['ejemplo.es', 'ejemplo de zola-folio']) if (readConfig(root).toLowerCase().includes(words)) same.push(`config.toml (${words})`);
+  // The rest of folio.json may serve as it is. These are the categories of a carpenter.
+  const { kinds } = JSON.parse(fs.readFileSync(path.join(root, 'folio.json'), 'utf8'));
+  const options = kinds.flatMap(({ fields }) => fields.map(field => field.options?.join(', ')));
+  for (const words of ['Taller, Oficio, Noticias', 'Casa, Local, Restauración']) if (options.includes(words)) same.push(`folio.json (${words})`);
   return same;
 }
 

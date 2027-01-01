@@ -69,7 +69,9 @@ async function changePassword(password, tools) {
   const lacks = Object.entries(TOKENS).filter(([, { secret }]) => !stored.includes(secret)).map(([kind]) => `\`token ${kind}\``);
   if (lacks.length) throw new Error(`The password comes last, and nothing has changed. First run \`links\`, and then ${lacks.join(' and ')}.`);
   tools.gh(['secret', 'set', 'AUTHOR_PASSWORD', '--repo', SITE], password);
-  await deploy(tools);
+  // From here on the next deploy uses it, whoever starts it: it must not be lost if this one fails.
+  tools.copy(password);
+  await deploy(tools).catch(error => { throw new Error(`${error.message}\nThe new password is stored, and in the clipboard: paste it in the password manager now. Repair the deploy and run \`deploy\`.`); });
   const page = await tools.read(PAGE);
   if (!SEALED.test(page)) throw new Error(`There is no page at ${PAGE}. Look at the last deploy, and then run \`password\` again.`);
   if (!openPage(page, password)) throw new Error('The page on the web does not open with the new password. Run the deploy again.');
@@ -146,13 +148,14 @@ async function problems(kind, token, ask = fetch) {
   return wrong;
 }
 
+const copy = text => execFileSync('pbcopy', { input: text });
 const tools = {
+  copy,
   say: console.log,
   gh: (args, input) => execFileSync('gh', args, { input, stdio: ['pipe', 'pipe', 'inherit'] }).toString(),
   wait: time => new Promise(done => setTimeout(done, time)),
   read: async url => (await fetch(`${url}?v=${Date.now()}`)).text(),
 };
-const copy = text => execFileSync('pbcopy', { input: text });
 const paste = () => execFileSync('pbpaste').toString().trim();
 
 const commands = {
@@ -163,7 +166,6 @@ const commands = {
     if (own) throw new Error('The password is always made at random. Run `password` alone.');
     const password = randomPassword();
     await changePassword(password, tools);
-    copy(password);
     console.log('It is in the clipboard. Paste it in the password manager before copying anything else: GitHub does not show it again.');
   },
   links() {

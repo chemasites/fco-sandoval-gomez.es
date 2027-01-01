@@ -57,6 +57,9 @@ export const draftNeeds = ({ fields, title_from: titleFrom = ['title'] }) => fie
 
 export const missing = (form, fields) => form.filter(({ id, required }) => required && !String(fields[id] ?? '').trim());
 
+// He writes www.example.com, and an address needs its beginning.
+export const fullAddress = value => (/^[\w-]+(\.[\w-]+)+([/?#]\S*)?$/.test(value) ? `https://${value}` : value);
+
 // The browser lets him type anything in a number. content-creator.js admits the same.
 export const wrongNumber = (form, fields) => form.find(({ id, type }) => type === 'number' && fields[id] && !/^\d+(\.\d{1,2})?$/.test(fields[id]));
 

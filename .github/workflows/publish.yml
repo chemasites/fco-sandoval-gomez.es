@@ -23,6 +23,10 @@ concurrency:
 jobs:
   create-content:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
     outputs:
       revision: ${{ steps.commit.outputs.revision }}
       verb: ${{ steps.create.outputs.verb }}
@@ -87,7 +91,7 @@ jobs:
             });
             return data.id;
 
-      # Without the resizer the post still publishes, with its images left on GitHub.
+      # Without the resizer the post still publishes, with its photos as they came.
       - name: Setup Node
         if: steps.auth.outputs.authorized == 'true'
         continue-on-error: true
@@ -117,7 +121,7 @@ jobs:
             // What the allowed account sent, and not what the issue may say by now. A later change starts its own run.
             const { issue } = context.payload;
             try {
-              const result = await publishIssue(issue, { token: process.env.DRAFTS_TOKEN });
+              const result = await publishIssue(issue, { token: process.env.DRAFTS_TOKEN, isNew: context.payload.action === 'opened' });
               console.log(`${result.verb}: ${result.filename}`);
               core.setOutput('verb', result.verb);
               core.setOutput('content_path', result.contentPath);
@@ -128,13 +132,17 @@ jobs:
 
       - name: Install Zola
         if: steps.auth.outputs.authorized == 'true'
-        uses: taiki-e/install-action@v2
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: zola@0.23.6
 
       - name: Validate generated site before saving
         if: steps.auth.outputs.authorized == 'true'
-        run: zola build
+        # As the deploy does, so that no text that stops it is saved: it would stop the ones after it too.
+        run: |
+          zola build
+          python3 .github/scripts/check-metadata.py
+          if [ -x scripts/site-checks.sh ]; then scripts/site-checks.sh public; fi
 
       - name: Commit and push
         id: commit
@@ -176,7 +184,7 @@ jobs:
               body: uploadingStatus({ edited: context.payload.action === 'edited' }),
             });
 
-      # A draft changes nothing on the web, so it needs no deploy.
+      # A draft changes nothing on the web.
       - name: Say that the draft is kept
         if: contains(fromJSON('["draft", "delete"]'), steps.create.outputs.verb)
         uses: actions/github-script@v9
@@ -190,7 +198,7 @@ jobs:
             await github.rest.issues.update({ ...issue, state: 'closed' });
 
       - name: Report publication failure
-        if: failure() && steps.auth.outputs.authorized == 'true'
+        if: (failure() || cancelled()) && steps.auth.outputs.authorized == 'true'
         uses: actions/github-script@v9
         env:
           FORM_ERROR: ${{ steps.create.outputs.form_error }}
@@ -208,11 +216,13 @@ jobs:
 
   publish:
     needs: create-content
-    if: needs.create-content.outputs.revision != '' && !contains(fromJSON('["draft", "delete"]'), needs.create-content.outputs.verb)
+    # A deletion takes the photos of the text off the web.
+    if: needs.create-content.outputs.revision != '' && needs.create-content.outputs.verb != 'draft'
     uses: ./.github/workflows/deploy.yml
     # The deploy seals the author's page with them.
     secrets: inherit
     with:
       revision: ${{ needs.create-content.outputs.revision }}
       content_path: ${{ needs.create-content.outputs.content_path }}
-      issue_number: ${{ github.event.issue.number }}
+      # Its author has been told already that a text is deleted.
+      issue_number: ${{ needs.create-content.outputs.verb != 'delete' && github.event.issue.number || 0 }}

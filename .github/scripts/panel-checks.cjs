@@ -26,6 +26,8 @@ runChecks(async () => {
         assert.ok(await page.locator(place).count(), `${name}: the panel does not ask for ${id}`);
       }
       assert.equal(await overflows(page), false, `${name}: wider than a phone`);
+      const small = await page.locator('.desk-sheet :is(input:not([type="file"]), textarea):visible').evaluateAll(all => all.filter(field => parseFloat(getComputedStyle(field).fontSize) < 16).map(field => field.dataset.field));
+      assert.deepEqual(small, [], `${name}: an iPhone zooms the page into these fields`);
       for (const { id, type } of fields.filter(field => ['choice', 'date', 'time'].includes(field.type))) {
         const field = page.locator(`.desk-sheet [data-field="${id}"]`);
         await field.locator('.pick-button').tap();

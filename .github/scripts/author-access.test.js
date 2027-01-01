@@ -19,6 +19,8 @@ function fakeTools({ conclusion = 'success', web, secrets = ['AUTHOR_DRAFTS_TOKE
     calls,
     said,
     say: words => said.push(words),
+    copied: [],
+    copy(text) { this.copied.push(text); },
     wait: async () => {},
     read: async () => web(),
     gh(args, input) {
@@ -47,6 +49,12 @@ describe('the password', () => {
     expect(tools.calls[0]).toEqual({ args: expect.arrayContaining(['secret', 'set', 'AUTHOR_PASSWORD']), input: password });
     expect(tools.calls.some(({ args }) => args.join(' ').includes('workflow run deploy.yml'))).toBe(true);
     expect(JSON.stringify([tools.calls.map(({ args }) => args), tools.said])).not.toContain(password);
+  });
+
+  it('is not lost when the deploy fails: the next one uses it', async () => {
+    const tools = fakeTools({ conclusion: 'failure', web: () => '' });
+    await expect(changePassword('zaguán con olor a cal', tools)).rejects.toThrow(/runs\/2[\s\S]*is stored, and in the clipboard/);
+    expect(tools.copied).toEqual(['zaguán con olor a cal']);
   });
 
   it('is not called done when the page on the web does not open with it', async () => {

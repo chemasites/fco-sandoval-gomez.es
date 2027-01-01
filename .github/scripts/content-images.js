@@ -9,7 +9,7 @@ const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'web
 const MAX_WIDTH = 1600;
 const MAX_HEIGHT = 2000;
 
-function resizeImage(buffer) {
+async function resizeImage(buffer) {
   return require('sharp')(buffer).rotate().resize({ width: MAX_WIDTH, height: MAX_HEIGHT, fit: 'inside', withoutEnlargement: true })
     .jpeg({ mozjpeg: true, force: false }).toBuffer();
 }
@@ -21,7 +21,7 @@ async function download(url, { fetch, resize }) {
   return { extension, buffer: await resize(Buffer.from(await response.arrayBuffer())) };
 }
 
-// The author's page made these smaller already, so they do not need the resizer.
+// The author's page made these small already. The resizer takes off a quarter more, and they go on without it.
 async function downloadPrivate({ drafts, branch, id }, { fetch, token, resize }) {
   const response = await fetch(`https://api.github.com/repos/${drafts}/contents/fotos/${id}.jpg?ref=${branch}`, {
     headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}` },

@@ -298,6 +298,7 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
         quote: (state, dispatch) => (parentOfType(state, nodes.blockquote) ? lift : wrapIn(nodes.blockquote))(state, dispatch),
         list: (state, dispatch) => (parentOfType(state, nodes.list_item) ? liftListItem(nodes.list_item) : wrapInList(nodes.bullet_list))(state, dispatch),
         undo,
+        redo,
     };
 
     return {
@@ -324,6 +325,7 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
                 list: parentOfType(state, nodes.list_item),
             };
         },
+        canRedo: () => redo(view.state),
         link: () => linkHere()?.attrs.href ?? '',
         // Without selected words, the address itself becomes the link.
         setLink(href) {
@@ -345,7 +347,7 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
             }
             tr.removeMark(from, to, marks.link);
             if (href) tr.addMark(from, to, marks.link.create({ href }));
-            view.dispatch(tr);
+            view.dispatch(tr.scrollIntoView());
             view.focus();
         },
         setEditable: editable => view.setProps({ editable: () => editable }),

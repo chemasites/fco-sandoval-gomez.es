@@ -39,16 +39,28 @@ const isHidden = text => /^draft = true$/m.test(frontMatter(text));
 
 const isWithdrawal = body => /^<!-- archivo: .* -->\s+Retirado de la web\.\s*$/.test(body || '');
 
-function findPost({ issueNumber, file }, fs, root) {
-  const named = file && path.join(root, file);
-  return (issueNumber && findIssueFile(issueNumber, fs, root)) || (named && fs.existsSync(named) ? named : null);
+// An issue that was just opened owns no post, unless this same run has made it before. In a site that changed repository, an
+// old post may have its number: it loses it, or the next correction would be written there.
+function findPost({ issueNumber, file, filename = '', isNew = false }, fs, root) {
+  const kept = name => (name && fs.existsSync(name) ? name : null);
+  const named = kept(file && path.join(root, file));
+  const numbered = issueNumber && findIssueFile(issueNumber, fs, root);
+  if (!isNew) return numbered || named;
+  const made = filename && path.join(root, path.relative('content', filename));
+  if (numbered === made) return made;
+  if (numbered && numbered !== named) fs.writeFileSync(numbered, fs.readFileSync(numbered, 'utf8').replace(new RegExp(`^source_issue = ${issueNumber}\\n`, 'm'), ''));
+  return named;
 }
 
 const ENTRY = /^(\w+)[ \t]*=[ \t]*(?:\[(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|[^\]"'#])*\]|.*)$/gm;
+// The tables that the panel knows nothing of (`links`, [taxonomies], [extra.seo]) go at the end, as they were.
+const TABLE = /^(?=\[{1,2}[\w."-]+\]{1,2}[ \t]*(?:#.*)?$)/m;
+const EXTRA = /^\[extra\].*\n?/;
 function readParts(text) {
   const [, front, body] = POST.exec(text);
-  const links = /^\[\[[\s\S]*/m.exec(front)?.[0] ?? '';
-  const [top, extra = ''] = front.slice(0, front.length - links.length).split(/^\[extra\]$/m);
+  const [top, ...tables] = `${front}\n`.split(TABLE);
+  const extra = tables.find(table => EXTRA.test(table))?.replace(EXTRA, '') ?? '';
+  const links = tables.filter(table => !EXTRA.test(table)).join('');
   const entries = part => [...part.matchAll(ENTRY)].map(([raw, key]) => [key, raw]);
   return { top: entries(top), extra: entries(extra), links, body };
 }
@@ -115,9 +127,9 @@ function saveContent(result, fs = require('fs'), root = 'content') {
     const before = fs.readFileSync(existing, 'utf8');
     if (result.draft && !isHidden(before)) throw new FormError('Este texto ya está en la web. Publica los cambios, o quítalo de la web antes de guardarlo como borrador.');
     // Nobody has the address of a text that was never on the web, so its file follows its title and its date.
-    const isNew = hasMark(before, 'unpublished');
-    const content = keepUnknown(before, isNew ? result : { ...result, content: withoutMark(result.content, 'unpublished') });
-    const filename = isNew ? path.join(root, path.relative('content', result.filename)) : existing;
+    const isUnseen = hasMark(before, 'unpublished');
+    const content = keepUnknown(before, isUnseen ? result : { ...result, content: withoutMark(result.content, 'unpublished') });
+    const filename = isUnseen ? path.join(root, path.relative('content', result.filename)) : existing;
     if (filename !== existing) {
       refuseTaken(filename, result, fs, existing);
       fs.rmSync(existing);
@@ -134,7 +146,7 @@ function saveContent(result, fs = require('fs'), root = 'content') {
     fs.writeFileSync(filename, result.content, { flag: 'wx' });
   } catch (error) {
     if (error.code === 'EEXIST') {
-      throw new FormError('Ya existe contenido con este título y fecha. Cambia el título o la fecha, o corrige el que ya existe.');
+      throw new FormError('Ya existe contenido con este título y fecha. Puede que este texto ya se haya publicado: recarga la página y míralo en Publicado. Si es otro, cambia el título o la fecha.');
     }
     throw error;
   }
@@ -142,8 +154,8 @@ function saveContent(result, fs = require('fs'), root = 'content') {
 }
 
 // Zola leaves drafts out of the site. The file stays, so the post can come back as it was.
-function withdrawContent(body, issueNumber, fs = require('fs'), root = 'content') {
-  const existing = findPost({ issueNumber, file: namedFile(body) }, fs, root);
+function withdrawContent(body, issueNumber, fs = require('fs'), root = 'content', isNew = false) {
+  const existing = findPost({ issueNumber, file: namedFile(body), isNew }, fs, root);
   if (!existing) throw new FormError('No encuentro en la web el texto que quieres retirar.');
   const text = fs.readFileSync(existing, 'utf8');
   const { top, extra, links, body: article } = readParts(text);
@@ -152,20 +164,20 @@ function withdrawContent(body, issueNumber, fs = require('fs'), root = 'content'
   return existing;
 }
 
-// Only a draft: what readers can see is taken off first.
-function deleteDraft(body, issueNumber, fs = require('fs'), root = 'content') {
-  const existing = findPost({ issueNumber, file: namedFile(body) }, fs, root);
-  if (!existing) throw new FormError('No encuentro el borrador que quieres borrar.');
+// Only a draft: what readers can see is taken off first. One that somebody deleted by hand is deleted.
+function deleteDraft(body, issueNumber, fs = require('fs'), root = 'content', isNew = false) {
+  const existing = findPost({ issueNumber, file: namedFile(body), isNew }, fs, root);
+  if (!existing) return null;
   if (!isHidden(fs.readFileSync(existing, 'utf8'))) throw new FormError('Este texto está en la web. Quítalo de la web antes de borrarlo.');
   fs.rmSync(existing);
   return existing;
 }
 
-const slugify = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const slugify = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 80).replace(/-+$/, '');
 
 function readDate(text) {
   const parsed = new Date(`${text}T00:00:00Z`);
-  return /^\d{4}-\d\d-\d\d$/.test(text) && Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(text) ? text : null;
+  return /^(?:19|20|21)\d\d-\d\d-\d\d$/.test(text) && Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(text) ? text : null;
 }
 
 // Zola runs what is between these marks when it builds the site, so only the three pieces of the posts may use them.
@@ -191,6 +203,11 @@ function onlyText(content) {
     const [piece] = PIECE.exec(text) ?? refuse(text.slice(index));
     markup = markup.slice(0, index) + ' '.repeat(piece.length) + markup.slice(index + piece.length);
   }
+  // Each line of a gallery becomes the address of a photo.
+  for (const [, photos] of text.matchAll(/\{% <gallery[^>]*> %\}([\s\S]*?)\{% <\/gallery> %\}/g)) {
+    const odd = photos.split('\n').find(line => /["'<>`]/.test(line));
+    if (odd) refuse(odd.trim());
+  }
   // Each one ends at the next sign, so none hides inside another. One that is not closed is a sign in the text, as in a<b.
   for (const { 0: tag, index } of [...markup.matchAll(/<[a-z!/?][^<>]*>?/gi)].reverse()) {
     if (!tag.endsWith('>')) text = `${text.slice(0, index)}&lt;${text.slice(index + 1)}`;
@@ -199,6 +216,8 @@ function onlyText(content) {
   return text;
 }
 
+// TOML admits none of these in a value, and some pasted texts bring one.
+const CONTROL = /[\u0000-\u001f\u007f]/g;
 // First line: the post it is about, its kind and the moment. Then each field under its id, with the content last.
 const HEADER = /^<!-- archivo: \S+ tipo: (\w+) enviado: .*-->\n/;
 function readBody(body) {
@@ -208,7 +227,7 @@ function readBody(body) {
   const [, envelope, content = ''] = /^([\s\S]*?)(?:^### content\n\n([\s\S]*))?$(?![\s\S])/m.exec(text);
   /** @type {Record<string, string>} */
   const values = { content: content.trim() };
-  for (const [, id, value] of envelope.matchAll(/^### (\w+)\n\n(.*)$/gm)) values[id] ??= value.trim();
+  for (const [, id, value] of envelope.matchAll(/^### (\w+)\n\n(.*)$/gm)) values[id] ??= value.replace(CONTROL, '').trim();
   return { kind, values };
 }
 

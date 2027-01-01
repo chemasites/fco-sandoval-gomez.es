@@ -90,6 +90,7 @@ describe('a post is text, never a program', () => {
     '<iframe src="//x"></iframe>', '<svg><animate onbegin=alert(1)>', '<style>*{display:none}</style>', '<form action="//x">', '<javascript:alert(1)>', '[a](javascript:alert(1))', '[a](JaVa&#115;cript&colon;x)', '[a]: java\tscript:x', '<a href="data:text/html,x">a</a>', '<base href="//x">',
     'Hola <b <meta http-equiv=refresh content="0;url=//x">', '<https:<link rel=stylesheet href="//x">', '<b <style>*{}', '<x@<meta charset=x>', '<!-- <meta charset=x>', 
     '<a title=">" style="position:fixed">x</a>', '<div style="position:fixed">x</div>', '<div id="lightbox">x</div>', '<div class="lightbox">x</div>', '<a/style=x>',
+    '{% <gallery id="g"> %}\nhttps://x.example/a.jpg" onclick="alert(1)\n{% </gallery> %}',
   ])('refuses %j', code => expect(() => publish(`Antes.\n\n${code}\n\nDespués.`)).toThrow('código'));
 
   it.each([
@@ -160,4 +161,10 @@ describe('two concerts in the same place', () => {
     expect(contentPath(save('2029-05-06'))).toBe('conciertos/murcia/');
     expect(() => save('2029-05-07')).toThrow('Ya hay otro texto que se llama "Murcia"');
   });
+});
+
+describe('what a real author rarely writes', () => {
+  it('a very long title makes a short name', () => expect(create({ ...ARTICLE, title: 'palabra '.repeat(40) }).filename.length).toBeLessThan(120));
+  it('a pasted control character is left out', () => expect(create({ ...ARTICLE, title: 'La casa\u007f roja' }).content).toContain('title = "La casa roja"'));
+  it('a year out of reach is refused', () => expect(() => create({ ...ARTICLE, date: '9999-12-31' })).toThrow('no es válida'));
 });

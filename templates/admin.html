@@ -18,7 +18,7 @@
 {% for module in modules %}
 <link rel="modulepreload" href="{{ get_url(path='js/' ~ module ~ '.js', cachebust=true) }}">
 {% endfor %}
-<script type="module" src="{{ get_url(path='js/admin/page.js', cachebust=true) }}"></script>
+<script type="module" src="{{ get_url(path='js/admin/page.js', cachebust=true) }}" onerror="document.querySelector('.desk-notice').textContent = 'La página no se ha cargado bien. Recárgala.'"></script>
 {% endblock %}
 
 {# For the author, so in Spanish only. The deploy puts the two keys in and seals the page: .github/scripts/lock-page.js. #}
@@ -44,9 +44,9 @@
     <section class="desk-home container">
         <header class="page-header desk-top">
             <h1>Escribir</h1>
-            <p class="page-description">{% if config.extra.drafts_repository %}Todo se guarda solo y puedes seguir desde cualquier dispositivo. Nadie más lo ve hasta que lo publicas.{% else %}Lo que escribes se queda en este dispositivo. Guarda un borrador para seguir en otro: no sale en la web, pero no es secreto.{% endif %}</p>
+            <p class="page-description">{% if config.extra.drafts_repository %}Todo se guarda solo y puedes seguir desde cualquier dispositivo. Nadie más lo ve hasta que lo publicas.{% else %}Lo que escribes se queda unos días en este dispositivo. Guarda un borrador para no perderlo y para seguir en otro: no sale en la web, pero no es secreto.{% endif %}</p>
         </header>
-        <p class="desk-notice" role="status"></p>
+        <p class="desk-notice" role="status">Cargando…</p>
 
         <nav class="desk-new" aria-label="Crear">
             {% for about in folio.kinds %}
@@ -126,6 +126,7 @@
                     <button type="button" class="desk-uncover" hidden>Quitar</button>
                 </div>
                 <div class="desk-writing">
+                    <div class="desk-strip">
                     <div class="desk-tools" role="toolbar" aria-label="Dar forma al texto">
                         <label class="desk-pick" title="Añadir una foto"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5-9 9"/></svg><span>Foto</span><input type="file" accept="image/*" multiple></label>
                         <button type="button" data-run="heading" title="Título de sección"><i aria-hidden="true">T</i><span>Título</span></button>
@@ -135,13 +136,15 @@
                         <button type="button" data-run="list" title="Lista"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Lista</span></button>
                         <button type="button" data-run="link" aria-expanded="false" title="Enlace"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Enlace</span></button>
                         <button type="button" data-run="undo" title="Deshacer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Deshacer</span></button>
+                        <button type="button" data-run="redo" title="Rehacer" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span>Rehacer</span></button>
                     </div>
-                    <form class="desk-link" hidden>
+                    <form class="desk-link" novalidate hidden>
                         <label for="desk-link-url">Dirección del enlace</label>
                         <input id="desk-link-url" type="url" placeholder="https://">
                         <button type="submit">Añadir</button>
                         <button type="button">Quitar</button>
                     </form>
+                    </div>
                     <div class="article-body prose desk-body"></div>
                 </div>
             </div>
