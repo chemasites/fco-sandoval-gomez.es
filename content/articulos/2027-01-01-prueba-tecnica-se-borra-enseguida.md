@@ -2,6 +2,7 @@
 title = "Prueba técnica, se borra enseguida"
 description = "Comprobación del panel. No es un artículo."
 date = 2027-01-01
+draft = true
 
 [extra]
 source_issue = 40
