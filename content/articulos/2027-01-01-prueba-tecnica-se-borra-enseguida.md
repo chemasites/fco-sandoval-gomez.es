@@ -9,6 +9,6 @@ category = "Reflexiones"
 image = "images/articulos/2027-01-01-prueba-tecnica-se-borra-enseguida/62ff12fc-f9b2-42ea-846e-a9b1232252f7.jpg"
 +++
 
-Texto de prueba.
+Texto de prueba, corregido.
 
 ![Dibujo de prueba](/images/articulos/2027-01-01-prueba-tecnica-se-borra-enseguida/62ff12fc-f9b2-42ea-846e-a9b1232252f7.jpg)
