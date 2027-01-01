@@ -28,6 +28,9 @@ paths = "on"
 taxonomies = "on"
 anchors = "on"
 
+[markdown]
+lazy_async_image = true
+
 [markdown.highlighting]
 theme = "github-dark"
 

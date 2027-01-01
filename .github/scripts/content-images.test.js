@@ -1,7 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { localizeImages } = require('./content-images');
+const { localizeImages, resizeImage } = require('./content-images');
 
 const asset = id => `https://github.com/user-attachments/assets/${id}`;
 const HERO = '11111111-1111-4111-8111-111111111111';
@@ -82,4 +82,11 @@ describe('localizeImages', () => {
     options.resize = async () => { throw new Error('unsupported image'); };
     expect((await run(post())).content).toBe(post());
   });
+});
+
+it.each([['jpeg', 3000, 6000, [1000, 2000]], ['png', 3200, 1000, [1600, 500]], ['jpeg', 400, 300, [400, 300]]])('makes a %s of %i x %i fit the page and keeps its format', async (format, width, height, size) => {
+  const sharp = require('sharp');
+  const photo = await sharp({ create: { width, height, channels: 3, background: '#2f6f64' } }).toFormat(format).toBuffer();
+  const made = await sharp(await resizeImage(photo)).metadata();
+  expect([made.format, made.width, made.height]).toEqual([format, ...size]);
 });

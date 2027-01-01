@@ -1,7 +1,7 @@
 // The author's photos: made smaller here, kept in the private repository, copied to the site when the text is published.
 import { fromRoot } from './texts.js';
 
-// As wide as the site keeps them: MAX_WIDTH in .github/scripts/content-images.js.
+// As large as the site keeps them: MAX_WIDTH and MAX_HEIGHT in .github/scripts/content-images.js.
 const WIDEST = 1600;
 const TALLEST = 2000;
 

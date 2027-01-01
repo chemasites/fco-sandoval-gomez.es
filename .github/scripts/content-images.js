@@ -5,10 +5,13 @@ const { FormError } = require('./content-creator');
 const ASSET_URL = /https:\/\/github\.com\/(?:user-attachments\/assets|(?<drafts>[\w-]+\/[\w-][\w.-]*)\/raw\/(?<branch>[\w-]+)\/fotos)\/(?<id>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\.jpg)?/g;
 const ASSET_FILE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+// As the author's page does: WIDEST and TALLEST in static/js/escribir/photos.js.
 const MAX_WIDTH = 1600;
+const MAX_HEIGHT = 2000;
 
 function resizeImage(buffer) {
-  return require('sharp')(buffer).rotate().resize({ width: MAX_WIDTH, withoutEnlargement: true }).toBuffer();
+  return require('sharp')(buffer).rotate().resize({ width: MAX_WIDTH, height: MAX_HEIGHT, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ mozjpeg: true, force: false }).toBuffer();
 }
 
 async function download(url, { fetch, resize }) {
@@ -79,4 +82,4 @@ async function localizeImages(result, { fetch = globalThis.fetch, fs = require('
   return { ...result, content };
 }
 
-module.exports = { localizeImages };
+module.exports = { localizeImages, resizeImage };
