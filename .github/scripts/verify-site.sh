@@ -13,37 +13,40 @@ case "${1:-}" in
 esac
 cd "$(git rev-parse --show-toplevel)"
 scripts=.github/scripts
+# Left in the shell, it would skip cases here: see panel-tools.cjs.
+unset ONLY
 step() { echo "==> $*"; }
+# What a command says matters only when it fails.
+quiet() { "$@" >"$tmp/quiet.log" 2>&1 || { code=$?; cat "$tmp/quiet.log"; exit "$code"; }; }
 tmp=$(mktemp -d)
 pids=''
 trap 'kill $pids 2>/dev/null || true; rm -rf "$tmp"' EXIT
 trap 'exit 130' INT TERM
 
-[ -x "$scripts/node_modules/.bin/eslint" ] || npm ci --prefix "$scripts"
+# After an update, the packages of before would check the new core.
+[ "$scripts/node_modules/.package-lock.json" -nt "$scripts/package-lock.json" ] || quiet npm ci --prefix "$scripts"
 step "Lint and types"
-npm run --silent lint --prefix "$scripts"
-npm run --silent types --prefix "$scripts"
+quiet npm run --silent lint --prefix "$scripts"
+quiet npm run --silent types --prefix "$scripts"
 # Only zola-folio has it: there, a changed core needs a new version. FOLIO_BASE is the commit to compare with.
 if [ -f tools/folio.mjs ]; then
   step "The version of the core"
-  node tools/folio.mjs check "${FOLIO_BASE:-origin/main}"
+  quiet node tools/folio.mjs check "${FOLIO_BASE:-origin/main}"
 fi
 step "Kinds of text, and the posts against them"
-node "$scripts/check-folio.js"
+quiet node "$scripts/check-folio.js"
 # Other sites being down must not block a push, so their links are left out.
 step "Content and internal links"
-zola check --skip-external-links
+quiet zola check --skip-external-links
 step "Build"
-zola build --output-dir "$tmp/public"
+quiet zola build --output-dir "$tmp/public"
 step "Every page"
-python3 "$scripts/check-metadata.py" "$tmp/public"
+quiet python3 "$scripts/check-metadata.py" "$tmp/public" --links
 step "Script tests"
-npm test --prefix "$scripts"
-if [ -f tools/folio.test.mjs ]; then node --test tools/folio.test.mjs; fi
+quiet npm test --prefix "$scripts"
+if [ -f tools/folio.test.mjs ]; then quiet node --test tools/folio.test.mjs; fi
 if $browser; then
   step "The site and the author's page in a browser"
-  chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-  if [ -z "${BROWSER_EXECUTABLE:-}" ] && [ -x "$chrome" ]; then export BROWSER_EXECUTABLE="$chrome"; fi
   # Each one has its own port, folder and browser, so they run together.
   checks=''
   start() {
@@ -58,13 +61,17 @@ if $browser; then
   # The long checks prove the core with the pages of zola-folio, and an adopted site has others.
   if $core && ! grep -q '"adopted": true' folio.lock.json 2>/dev/null; then
     start author-checks
+    start trouble-checks
     start publication-checks
     start shelf-checks
   fi
   failed=''
   for check in $checks; do
-    wait "${check#*:}" || failed="$failed ${check%:*}"
-    cat "$tmp/${check%:*}.log"
+    log="$tmp/${check%:*}.log"
+    if wait "${check#*:}"; then echo "${check%:*}: $(tail -1 "$log")"; else
+      failed="$failed ${check%:*}"
+      cat "$log"
+    fi
   done
   pids=''
   [ -z "$failed" ] || { echo "Failed:$failed" >&2; exit 1; }
@@ -72,7 +79,7 @@ fi
 # What only this site has to check. It gets the built folder, and --browser when a browser may open.
 if [ -e scripts/site-checks.sh ]; then
   step "The checks of this site"
-  if $browser; then scripts/site-checks.sh "$tmp/public" --browser; else scripts/site-checks.sh "$tmp/public"; fi
+  if $browser; then quiet scripts/site-checks.sh "$tmp/public" --browser; else quiet scripts/site-checks.sh "$tmp/public"; fi
 fi
 node "$scripts/check-example.js" --warn
 echo "All checks passed"

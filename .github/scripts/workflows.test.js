@@ -19,6 +19,13 @@ it.each(building)('$name: no key lies in the folder while Zola builds', ({ job }
   for (const step of checkouts) expect(step).toMatch(/^ {10}persist-credentials: false$/m);
 });
 
+// The author of an action can move its tag to another code, and these jobs hold the keys of the site.
+it('an action of others is named by its commit', () => {
+  const used = jobs.flatMap(({ job }) => [...job.matchAll(/uses: (\S+)/g)].map(([, action]) => action));
+  expect(used.length).toBeGreaterThan(0);
+  for (const action of used) expect(action).toMatch(/^(?:\.\/|actions\/|.+@[0-9a-f]{40}$)/);
+});
+
 it.each(building)('$name: the step that builds has no secret', ({ job }) => {
   const builds = job.split(/^(?= {6}- )/m).filter(step => /zola build|verify-site\.sh/.test(step));
   for (const step of builds) expect(step).not.toMatch(/secrets\.|github\.token/);

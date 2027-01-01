@@ -1,4 +1,9 @@
-"""Check generated metadata and translation destinations after a Zola build."""
+"""Check generated metadata and translation destinations after a Zola build.
+
+Usage: check-metadata.py [public] [--links]
+A text may link to another that its author took off. That must not stop what he publishes, so a link that leads nowhere is an
+error only with --links, for who works on the site.
+"""
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse, unquote
@@ -48,7 +53,8 @@ class Metadata(HTMLParser):
         if tag == 'script':
             self.in_json = False
 
-root = Path(sys.argv[1] if len(sys.argv) > 1 else 'public')
+paths = [word for word in sys.argv[1:] if not word.startswith('--')]
+root = Path(paths[0] if paths else 'public')
 parsed = {}
 for file in root.rglob('*.html'):
     metadata = Metadata()
@@ -56,6 +62,13 @@ for file in root.rglob('*.html'):
     parsed[file] = metadata
     for block in metadata.blocks:
         json.loads(block)
+
+# The author's page takes the look of a post from these classes and colours of the site.
+def check_look(css, source):
+    for name in ('container', 'page-header', 'article-page', 'article-header', 'article-body', 'post-meta', 'btn-primary', 'view-all', 'prose', 'category', 'date'):
+        assert f'.{name}' in css, (name, f'the panel needs this class in {source}')
+    for name in ('bg', 'bg-light', 'text', 'text-light', 'primary', 'accent', 'accent-light', 'border', 'highlight', 'shadow'):
+        assert f'--color-{name}:' in css, (name, f'the panel needs this colour in {source}')
 
 lock = Path(__file__).resolve().parents[2] / 'folio.lock.json'
 if lock.exists() and json.loads(lock.read_text()).get('adopted'):
@@ -75,6 +88,7 @@ if lock.exists() and json.loads(lock.read_text()).get('adopted'):
             assert source.startswith(f'{address[1]}/js/'), (page, 'script of others', source)
         assert not site_map.exists() or f'/{name}/<' not in site_map.read_text(), (site_map, f'must not list /{name}/')
     assert (root / 'admin.css').exists(), 'the panel has no styles: sass/admin.scss'
+    check_look((root / 'admin.css').read_text(), 'sass/admin.scss')
     print(f'Checked the panel, and the structured data of {len(parsed)} HTML files.')
     sys.exit()
 
@@ -98,7 +112,9 @@ for file, metadata in parsed.items():
         url = urlparse(link)
         if url.netloc in ('', urlparse(metadata.meta.get('og:url', '')).netloc) and url.scheme in ('', 'http', 'https') and url.path:
             target = root / unquote(url.path.lstrip('/'))
-            assert (target / 'index.html').exists() if url.path.endswith('/') else target.is_file(), (file, 'leads nowhere, or lacks the last slash', link)
+            if not ((target / 'index.html').exists() if url.path.endswith('/') else target.is_file()):
+                assert '--links' not in sys.argv, (file, 'leads nowhere, or lacks the last slash', link)
+                print(f'::warning::{file.relative_to(root)} has a link that leads nowhere, or lacks the last slash: {link}')
 
 # Only programs of this site may run in it.
 for file, metadata in parsed.items():
@@ -120,13 +136,8 @@ for url in hidden:
             continue
         assert not any(mark in text for mark in (f'<loc>{url}<', f'<id>{url}<', f'"{url}"')), (url, 'listed in', name)
 
-# The author's page takes the look of a post from these classes and colours of the site.
-css = (root / 'style.css').read_text()
+check_look((root / 'style.css').read_text(), 'style.scss')
 post = next((file.read_text() for file, metadata in parsed.items() if metadata.meta.get('og:type') == 'article'), '')
-for name in ('container', 'page-header', 'article-page', 'article-header', 'article-body', 'post-meta', 'btn-primary', 'view-all', 'prose', 'category', 'date'):
-    assert f'.{name}' in css, (name, 'the panel needs this class in style.scss')
 for name in ('article-page', 'article-header', 'article-body'):
     assert not post or name in post, (name, 'page.html must use this class, as the panel does')
-for name in ('bg', 'bg-light', 'text', 'text-light', 'primary', 'accent', 'accent-light', 'border', 'highlight', 'shadow'):
-    assert f'--color-{name}:' in css, (name, 'the panel needs this colour in style.scss')
 print(f'Checked {len(parsed)} HTML files, their structured data and their policy.')

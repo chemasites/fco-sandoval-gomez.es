@@ -74,6 +74,7 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000, fixture =
       const runUrl = `${origin}/github/runs/${issue.number}`;
       try {
         const result = await publishIssue(issue, {
+          isNew: !edited,
           root: path.join(work, 'content'),
           staticRoot: path.join(work, 'static'),
           fetch: async url => {
@@ -85,6 +86,7 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000, fixture =
         if (['draft', 'delete'].includes(result.verb)) {
           issue.state = 'closed';
           say(issue, storedStatus(result));
+          if (result.verb === 'delete') current = await build();
           return;
         }
         Object.assign(received, { body: uploadingStatus({ edited }), updated_at: now() });

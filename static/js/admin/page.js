@@ -8,7 +8,7 @@ import { openPhotos } from './photos.js';
 import { openSheet } from './sheet.js';
 import { openShelf } from './shelf.js';
 import { isOnWeb, progressOf, setProgress, stepsOf } from './progress.js';
-import { describe, isAsPublished, isListed, isLive, lifeOf, postOf, posts } from './states.js';
+import { describe, isAsPublished, isListed, isLive, isSame, lifeOf, postOf, posts } from './states.js';
 import { DOING, SLOW, answer, deletionBody, draftNeeds, issueBody, kindOf, missing, photosOf, readPost, titleOf, withdrawalBody, wrongNumber } from './texts.js';
 
 // GitHub takes 65,536 characters in an issue.
@@ -67,6 +67,8 @@ function showHome() {
 }
 
 const wanted = () => decodeURIComponent(location.hash.slice(1));
+// Until his drafts are here, a post of the site may have changes of his that nobody knows of.
+let isLoaded = false;
 
 async function route() {
     const id = wanted();
@@ -76,6 +78,7 @@ async function route() {
     const post = posts.get(id);
     const known = sending.get(id)?.text ?? desk.entries.get(id)?.text ?? (post && list.workingCopy(post));
     const kind = /^crear-(\w+)$/.exec(id)?.[1];
+    if (!isLoaded && id && !KINDS[kind]) return;
     if (KINDS[kind]) {
         const text = { id: `nuevo-${Date.now().toString(36)}`, kind, fields: Object.fromEntries(KINDS[kind].fields.map(field => [field.id, ''])), changed: '' };
         history.replaceState(null, '', `#${text.id}`);
@@ -288,12 +291,17 @@ find('.desk-publish').addEventListener('click', () => send('publish'));
 find('.desk-store').addEventListener('click', () => send('draft'));
 sheet.twice(find('.desk-withdraw'), 'Sí, quitar de la web', () => send('withdraw'));
 sheet.twice(find('.desk-discard'), 'Sí, borrar', async () => {
-    const { id, stored } = sheet.text;
+    const { text } = sheet;
+    const { id, stored, issue } = text;
     if (!drafts && stored) {
         await send('delete');
         return;
     }
     try {
+        // The site has its file, out of sight, and its photos. Another version of the text may need them. If it is on the web
+        // after all, the publisher leaves it there.
+        const isOnly = !Array.from(desk.entries.values()).some(entry => entry.text.id !== id && isSame(entry.text, text));
+        if (stored && issue && isOnly) await site.send('PATCH', `/issues/${issue}`, { body: deletionBody(text, new Date().toISOString()), state: 'open' });
         await desk.remove(id);
         sheet.close();
         location.hash = '';
@@ -324,8 +332,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('beforeunload', event => { if (photos.busy()) event.preventDefault(); });
 window.addEventListener('hashchange', route);
 
-notice('Cargando…');
 const problem = await desk.load();
+isLoaded = true;
 notice(!problem ? '' : problem.status ? `Lo que escribas solo se guardará en este dispositivo. ${SUPPORT}` : 'No hay conexión. Solo ves lo guardado en este dispositivo.');
 for (const [id, { text }] of desk.entries) {
     // The list has the post as he wrote it: the draft is no longer needed.

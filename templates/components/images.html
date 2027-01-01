@@ -1,5 +1,4 @@
-{# Image optimization components using wsrv.nl proxy for external images #}
-{# wsrv.nl provides: WebP conversion, resizing, caching, and optimization #}
+{# The photos of the site, in the sizes that each place needs. One from another site is shown as it is. #}
 
 {# The sizes of one photo, each with the one before it. None is larger than the photo: that weighs more and shows no more. #}
 {% component images.sizes_of(url, steps) -%}
@@ -11,17 +10,7 @@
 {# Typical card sizes: 400px mobile, 600px tablet, 800px desktop #}
 {% component images.card_image(url, alt, sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px") %}
 {% if url is starting_with(pat="http") %}
-<img
-    data-full-src="{{ url }}"
-    src="https://wsrv.nl/?url={{ url | urlencode }}&w=400&q=80&output=webp"
-    srcset="https://wsrv.nl/?url={{ url | urlencode }}&w=400&q=80&output=webp 400w, https://wsrv.nl/?url={{ url | urlencode }}&w=600&q=80&output=webp 600w, https://wsrv.nl/?url={{ url | urlencode }}&w=800&q=80&output=webp 800w"
-    sizes="{{ sizes }}"
-    alt="{{ alt }}"
-    width="400"
-    height="267"
-    loading="lazy"
-    decoding="async"
->
+<img src="{{ url }}" data-full-src="{{ url }}" alt="{{ alt }}" loading="lazy" decoding="async">
 {% else %}
 {% set source = get_image_metadata(path=url) %}
 {% set shown = resize_image(path=url, width=400 if 400 < source.width else source.width, op="fit_width", format="webp", quality=80) %}
@@ -43,18 +32,7 @@
 {# Hero sizes: 800px mobile, 1200px tablet, 1600px desktop #}
 {% component images.hero_image(url, alt, sizes="100vw") %}
 {% if url is starting_with(pat="http") %}
-<img
-    data-full-src="{{ url }}"
-    src="https://wsrv.nl/?url={{ url | urlencode }}&w=1200&q=85&output=webp"
-    srcset="https://wsrv.nl/?url={{ url | urlencode }}&w=800&q=85&output=webp 800w, https://wsrv.nl/?url={{ url | urlencode }}&w=1200&q=85&output=webp 1200w, https://wsrv.nl/?url={{ url | urlencode }}&w=1600&q=85&output=webp 1600w"
-    sizes="{{ sizes }}"
-    alt="{{ alt }}"
-    width="1200"
-    height="800"
-    loading="eager"
-    decoding="async"
-    fetchpriority="high"
->
+<img src="{{ url }}" data-full-src="{{ url }}" alt="{{ alt }}" loading="eager" decoding="async" fetchpriority="high">
 {% else %}
 {% set source = get_image_metadata(path=url) %}
 {% set shown = resize_image(path=url, width=1200 if 1200 < source.width else source.width, op="fit_width", format="webp", quality=80) %}
@@ -76,17 +54,7 @@
 {# Optimized gallery image (lazy loaded, medium sizes) #}
 {% component images.gallery_image(url, alt="", sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw") %}
 {% if url is starting_with(pat="http") %}
-<img
-    data-full-src="{{ url }}"
-    src="https://wsrv.nl/?url={{ url | urlencode }}&w=600&q=80&output=webp"
-    srcset="https://wsrv.nl/?url={{ url | urlencode }}&w=400&q=80&output=webp 400w, https://wsrv.nl/?url={{ url | urlencode }}&w=600&q=80&output=webp 600w, https://wsrv.nl/?url={{ url | urlencode }}&w=800&q=80&output=webp 800w, https://wsrv.nl/?url={{ url | urlencode }}&w=1200&q=80&output=webp 1200w"
-    sizes="{{ sizes }}"
-    alt="{{ alt }}"
-    width="600"
-    height="400"
-    loading="lazy"
-    decoding="async"
->
+<img src="{{ url }}" data-full-src="{{ url }}" alt="{{ alt }}" loading="lazy" decoding="async">
 {% else %}
 {% set source = get_image_metadata(path=url) %}
 {% set shown = resize_image(path=url, width=600 if 600 < source.width else source.width, op="fit_width", format="webp", quality=80) %}

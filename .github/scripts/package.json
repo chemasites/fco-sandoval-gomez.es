@@ -1,6 +1,6 @@
 {
   "name": "zola-folio",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "description": "The panel, the publisher and the checks of a site made with zola-folio",
   "scripts": {
     "lint": "cd ../.. && eslint --no-error-on-unmatched-pattern --config .github/scripts/eslint.config.mjs .github/scripts static/js/admin static/js/clave.js static/js/main.js static/js/search.js $(test -d tools && echo tools static/js/theme.js)",

@@ -18,9 +18,14 @@ function sendAsset(response, root, pathname, headers, edit = body => body) {
   response.end(contentType === 'text/html' ? edit(body.toString()) : body);
 }
 
-// Playwright is loaded here, so the demo runs without it.
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// Playwright is loaded here, so the demo runs without it. The Chrome of a Mac serves, with nothing to install.
 // BROWSER_ENGINE=webkit tries the one of Safari, after `npx playwright install webkit`.
-const openBrowser = () => require('playwright')[process.env.BROWSER_ENGINE || 'chromium'].launch({ executablePath: process.env.BROWSER_EXECUTABLE || undefined });
+function openBrowser() {
+  const { BROWSER_ENGINE: engine = 'chromium', BROWSER_EXECUTABLE: own } = process.env;
+  const chrome = engine === 'chromium' && fs.existsSync(CHROME) ? CHROME : undefined;
+  return require('playwright')[engine].launch({ executablePath: own || chrome });
+}
 // Google Chrome on a Mac sometimes closes without saying so.
 const closeBrowser = browser => Promise.race([browser.close(), new Promise(done => setTimeout(done, 3000))]);
 const overflows = page => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);

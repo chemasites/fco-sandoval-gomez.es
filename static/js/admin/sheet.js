@@ -4,7 +4,7 @@ import { createEditor } from './editor.js';
 import { KINDS, SUPPORT } from './kinds.js';
 import './pickers.js';
 import { progressOf, stepsOf } from './progress.js';
-import { titleOf } from './texts.js';
+import { fullAddress, missing, titleOf } from './texts.js';
 import { STATES, describe, isLeaving, isLive, isWaiting, lifeOf, postOf } from './states.js';
 
 const nameOf = ({ called, label }) => called ?? `el ${label.toLowerCase()}`;
@@ -63,17 +63,23 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         open.changed = new Date().toISOString();
         desk.put(open);
         drawActions();
+        drawAsked();
     }
 
     // What he sees
 
     function drawSaved() {
         const { state } = desk.entries.get(open.id) ?? {};
-        find('.desk-saved').dataset.state = state ?? '';
-        find('.desk-saved').textContent = { here: 'Guardado en este dispositivo', saved: hasShelf ? '' : 'Guardado', waiting: 'Guardando…', offline: 'Sin conexión. Guardado en este dispositivo.', refused: `Solo se ha guardado en este dispositivo. ${SUPPORT}` }[state] ?? '';
+        const line = find('.desk-saved');
+        line.dataset.state = state ?? '';
+        // A readout says only what is wrong: the rest changes each time he stops to think.
+        line.setAttribute('aria-live', ['offline', 'refused'].includes(state) ? 'polite' : 'off');
+        const words = { here: 'Guardado en este dispositivo', saved: hasShelf ? '' : 'Guardado', waiting: 'Guardando…', offline: 'Sin conexión. Guardado en este dispositivo.', refused: `Solo se ha guardado en este dispositivo. ${SUPPORT}` }[state] ?? '';
+        if (line.textContent !== words) line.textContent = words;
     }
 
     function drawTools() {
+        find('[data-run="redo"]').hidden = !editor.canRedo();
         const active = editor.active();
         for (const button of all('[data-run]')) if (button.dataset.run in active) button.setAttribute('aria-pressed', String(active[button.dataset.run]));
     }
@@ -170,18 +176,29 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         });
     }
 
-    // What the form asks for and he has not written.
-    function askFor(missing, purpose = 'publicar') {
-        message(`Para ${purpose} falta ${new Intl.ListFormat('es').format(missing.map(nameOf))}.`, { tone: 'missing' });
+    // What the form asks for and he has not written: { left, purpose }.
+    let wants = null;
+    const sayAsked = () => message(wants.left.length ? `Para ${wants.purpose} falta ${new Intl.ListFormat('es').format(wants.left.map(nameOf))}.` : '', { tone: 'missing' });
+    function drawAsked() {
+        if (!wants || find('.desk-message').dataset.tone !== 'missing') return;
+        const left = missing(wants.left, open.fields);
+        if (left.length === wants.left.length) return;
+        wants.left = left;
+        sayAsked();
+    }
+    function askFor(left, purpose = 'publicar') {
+        wants = { left, purpose };
+        sayAsked();
         preview(false);
         // The text itself is not a field: it has the editor.
-        const fields = missing.map(({ id }) => find(`[data-field="${id}"]`)).filter(Boolean);
+        const fields = left.map(({ id }) => find(`[data-field="${id}"]`)).filter(Boolean);
         for (const field of fields) field.setAttribute('aria-invalid', 'true');
         if (fields.length) fields[0].focus();
         else editor.focus();
     }
 
     function askAgain({ id, label }) {
+        wants = null;
         message(`${label}: escribe solo un número, como 12 o 12,50.`, { tone: 'missing' });
         preview(false);
         const input = find(`[data-field="${id}"]`);
@@ -201,6 +218,7 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
     function show(text) {
         open = text;
         said = '';
+        wants = null;
         ask(null);
         const { name, fields: form } = KINDS[text.kind];
         const card = form.some(({ id }) => id === 'content') ? '' : name;
@@ -262,8 +280,13 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         if (!id) return;
         fit(target);
         target.removeAttribute('aria-invalid');
-        if (find('.desk-message').dataset.tone === 'missing' && !all('[aria-invalid]').length) message('');
+        if (!wants && find('.desk-message').dataset.tone === 'missing' && !all('[aria-invalid]').length) message('');
         change(id, written(target));
+    });
+    find('.desk-text').addEventListener('change', ({ target }) => {
+        if (target.dataset.type !== 'url') return;
+        target.value = fullAddress(target.value.trim());
+        change(target.dataset.field, target.value);
     });
     for (const field of all('.desk-title, .desk-excerpt')) {
         field.addEventListener('keydown', event => {
@@ -292,11 +315,20 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         openLink(linkForm.hidden);
         if (linkForm.hidden) return;
         linkForm.elements[0].value = editor.link();
-        linkForm.elements[0].focus();
+        linkForm.querySelector('button[type="button"]').hidden = !editor.link();
+        linkForm.elements[0].focus({ preventScroll: true });
+    });
+    linkForm.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        openLink(false);
+        editor.focus();
     });
     linkForm.addEventListener('submit', event => {
         event.preventDefault();
-        editor.setLink(linkForm.elements[0].value.trim());
+        const [address] = linkForm.elements;
+        address.value = fullAddress(address.value.trim());
+        if (!address.reportValidity()) return;
+        editor.setLink(address.value);
         openLink(false);
     });
     linkForm.querySelector('button[type="button"]').addEventListener('click', () => {

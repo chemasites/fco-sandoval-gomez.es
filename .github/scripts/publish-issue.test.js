@@ -71,6 +71,58 @@ it('says so when the text to withdraw is not on the site', async () => {
   await expect(publishIssue(issue('<!-- archivo: articulos/2020-01-01-nada.md tipo: articulo enviado: x -->\n\nRetirado de la web.'), options)).rejects.toThrow('No encuentro');
 });
 
+it('publishes the photo as it came when the resizer is not installed', async () => {
+  jest.doMock('sharp', () => { throw new Error("Cannot find module 'sharp'"); });
+  await publishIssue(issue(body('Hola.')), { ...options, resize: undefined });
+  expect(fs.readdirSync(path.join(folder, 'static/images/articulos/2027-01-01-la-casa-2026-05-10'))).toEqual([`${ID}.jpg`]);
+  jest.dontMock('sharp');
+});
+
+it('deletes a text with its photos, and does not mind one that is gone', async () => {
+  const deletion = '<!-- archivo: articulos/2027-01-01-la-casa-2026-05-10.md tipo: articulo enviado: x -->\n\nBorrado.';
+  await publishIssue(issue(body('Hola.')), options);
+  await publishIssue(issue(deletion.replace('Borrado.', 'Retirado de la web.')), options);
+  const photos = path.join(folder, 'static/images/articulos/2027-01-01-la-casa-2026-05-10');
+  expect(fs.existsSync(photos)).toBe(true);
+  expect(await publishIssue(issue(deletion), options)).toMatchObject({ verb: 'delete' });
+  expect(fs.existsSync(photos)).toBe(false);
+  expect(await publishIssue(issue(deletion), options)).toMatchObject({ verb: 'delete', filename: null });
+});
+
+it('runs again the publication of a new text that was saved already', async () => {
+  await publishIssue(issue(body('Hola.')), { ...options, isNew: true });
+  const first = post();
+  expect(await publishIssue(issue(body('Hola.')), { ...options, isNew: true })).toMatchObject({ verb: 'update' });
+  expect(post()).toBe(first);
+});
+
+it('deletes only the draft that it names, whatever number an older one has', async () => {
+  const write = (name, more) => fs.writeFileSync(path.join(folder, 'content/articulos', name), `+++\ntitle = "T"\ndate = 2020-01-01\ndraft = true\n\n[extra]\n${more}+++\n`);
+  write('2020-01-01-viejo.md', 'source_issue = 7\n');
+  write('2021-01-01-mano.md', '');
+  await publishIssue(issue('<!-- archivo: articulos/2021-01-01-mano.md tipo: articulo enviado: x -->\n\nBorrado.'), { ...options, isNew: true });
+  expect(fs.readdirSync(path.join(folder, 'content/articulos'))).toEqual(['2020-01-01-viejo.md']);
+});
+
+it('never takes the post of another for its own, in a site that changed repository', async () => {
+  const old = path.join(folder, 'content/articulos/2020-01-01-de-antes.md');
+  const before = '+++\ntitle = "De antes"\ndate = 2020-01-01\n\n[extra]\nsource_issue = 7\n+++\n\nTexto.\n';
+  fs.writeFileSync(old, before);
+  expect(await publishIssue(issue(body('Hola.')), { ...options, isNew: true })).toMatchObject({ verb: 'add new' });
+  expect(fs.readFileSync(old, 'utf8')).toBe(before.replace('source_issue = 7\n', ''));
+  await publishIssue(issue(body('Corregido.')), options);
+  expect(post()).toContain('Corregido.');
+  expect(fs.readFileSync(old, 'utf8')).toContain('Texto.');
+});
+
+it('keeps the tables that the panel does not know', async () => {
+  const file = path.join(folder, 'content/articulos/2020-01-01-a-mano.md');
+  fs.writeFileSync(file, '+++\ntitle = "A mano"\ndescription = "Uno"\ndate = 2020-01-01\naliases = [\n  "/viejo/",\n]\n\n[taxonomies]\ntags = ["madera"]\n\n[extra]\ncategory = "Oficio"\ntoc = true\n\n[extra.seo]\nkeywords = "a, b"\n\n[[extra.links]]\nurl = "https://example.com"\n+++\n\nTexto.\n');
+  await publishIssue(issue(body('Corregido.', 'articulos/2020-01-01-a-mano.md')), { ...options, isNew: true });
+  const text = fs.readFileSync(file, 'utf8');
+  expect(text).toMatch(/aliases = \[\n {2}"\/viejo\/",\n\]\n\[extra\]\n[\s\S]*toc = true\n\n\[taxonomies\]\ntags = \["madera"\]\n\n\[extra\.seo\]\nkeywords = "a, b"\n\n\[\[extra\.links\]\]\nurl = "https:\/\/example\.com"\n\+\+\+\n\nCorregido\./);
+});
+
 describe('a draft', () => {
   const link = { title: 'Una entrevista', source: 'El Diario', url: 'https://example.com/a' };
   const send = (fields, { mark = '', updated = '2026-12-31T10:00:00Z' } = {}) => ({
