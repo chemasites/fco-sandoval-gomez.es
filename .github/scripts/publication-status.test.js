@@ -12,14 +12,13 @@ test('closes a confirmed deployment and links the page', () => {
   expect(result.body).toContain(options.pageUrl);
   expect(result.body).not.toMatch(/traducci|idiomas/i);
 });
-test('tells the author the form mistake and how to retry', () => {
+test('tells the author what to correct', () => {
   const body = failureStatus({ formError: 'Fecha no válida.', runUrl: options.runUrl });
   expect(body).toContain('Fecha no válida.');
-  expect(body).toContain('Edita este formulario');
   expect(body).not.toContain(options.runUrl);
   expect(failureStatus({ formError: '', runUrl: options.runUrl })).toContain(options.runUrl);
 });
-test('acknowledges a new form and an edit differently', () => {
+test('acknowledges a new text and a correction differently', () => {
   expect(receivedStatus({ edited: false })).toContain('Publicando');
   expect(receivedStatus({ edited: true })).toContain('Cambios recibidos');
 });

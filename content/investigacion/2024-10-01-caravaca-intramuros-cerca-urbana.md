@@ -5,8 +5,6 @@ date = 2024-10-01
 aliases = ["/en/investigacion/caravaca-intramuros-cerca-urbana/", "/it/investigacion/caravaca-intramuros-cerca-urbana/"]
 [extra]
 category = "Artículo"
-[[extra.links]]
-name = "ResearchGate"
 url = "https://www.researchgate.net/publication/385843245_CARAVACA_DE_LA_CRUZ_INTRAMUROS_LAS_CALLES_Y_LA_CERCA_URBANA_COMO_PATRIMONIO_MEDIEVAL"
 +++
 

@@ -4,6 +4,7 @@ permissions:
     - shell(zola build:*)
     - shell(zola serve:*)
     - shell(.github/scripts/verify-site.sh:*)
+    - shell(scripts/site-checks.sh:*)
     - shell(gh run list:*)
     - shell(gh run watch:*)
 protected:

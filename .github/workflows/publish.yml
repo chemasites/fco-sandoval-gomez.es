@@ -1,0 +1,218 @@
+name: Publish
+
+# What the author sends from the panel arrives as an issue. Its first line says so.
+on:
+  issues:
+    types: [opened, edited]
+
+env:
+  # GitHub accounts whose keys the panel carries, separated by commas: Settings, Variables.
+  FOLIO_AUTHORS: ${{ vars.FOLIO_AUTHORS }}
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: content-writer
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  create-content:
+    runs-on: ubuntu-latest
+    outputs:
+      revision: ${{ steps.commit.outputs.revision }}
+      verb: ${{ steps.create.outputs.verb }}
+      content_path: ${{ steps.create.outputs.content_path }}
+    # An edit that only changes the title of the issue changes nothing in the post.
+    if: >-
+      (github.event.action != 'edited' || github.event.changes.body)
+      && startsWith(github.event.issue.body, '<!-- archivo: ')
+
+    steps:
+      - name: Check authorized user
+        id: auth
+        env:
+          AUTHOR: ${{ github.event.issue.user.login }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          if [[ ",$FOLIO_AUTHORS," == *",$AUTHOR,"* && ",$FOLIO_AUTHORS," == *",$SENDER,"* ]]; then
+            echo "authorized=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "authorized=false" >> "$GITHUB_OUTPUT"
+            echo "Author $AUTHOR or sender $SENDER is not authorized"
+          fi
+
+      - name: Reject unauthorized user
+        if: steps.auth.outputs.authorized == 'false'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `❌ **No autorizado**\n\nLo siento, solo el panel de esta web puede publicar.\n\n<!-- estado: fallo -->`
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed'
+            });
+            core.setFailed('User not authorized');
+
+      - name: Checkout
+        if: steps.auth.outputs.authorized == 'true'
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          # Zola reads what the posts ask for: no key may lie in the folder while it builds.
+          persist-credentials: false
+
+      - name: Say that it has arrived
+        id: received
+        if: steps.auth.outputs.authorized == 'true'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { receivedStatus } = require('./.github/scripts/publication-status.js');
+            const { data } = await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.issue.number,
+              body: receivedStatus({ edited: context.payload.action === 'edited' }),
+            });
+            return data.id;
+
+      # Without the resizer the post still publishes, with its images left on GitHub.
+      - name: Setup Node
+        if: steps.auth.outputs.authorized == 'true'
+        continue-on-error: true
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: .github/scripts/package-lock.json
+
+      - name: Install the image resizer
+        if: steps.auth.outputs.authorized == 'true'
+        continue-on-error: true
+        run: npm ci --omit=dev
+        working-directory: .github/scripts
+
+      - name: Write the post
+        id: create
+        if: steps.auth.outputs.authorized == 'true'
+        uses: actions/github-script@v9
+        env:
+          # Reads the photos of the author's page.
+          DRAFTS_TOKEN: ${{ secrets.AUTHOR_DRAFTS_TOKEN }}
+        with:
+          script: |
+            const { publishIssue, FormError } = require('./.github/scripts/publish-issue.js');
+
+            // What the allowed account sent, and not what the issue may say by now. A later change starts its own run.
+            const { issue } = context.payload;
+            try {
+              const result = await publishIssue(issue, { token: process.env.DRAFTS_TOKEN });
+              console.log(`${result.verb}: ${result.filename}`);
+              core.setOutput('verb', result.verb);
+              core.setOutput('content_path', result.contentPath);
+            } catch (error) {
+              if (error instanceof FormError) core.setOutput('form_error', error.message);
+              throw error;
+            }
+
+      - name: Install Zola
+        if: steps.auth.outputs.authorized == 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: zola@0.23.6
+
+      - name: Validate generated site before saving
+        if: steps.auth.outputs.authorized == 'true'
+        run: zola build
+
+      - name: Commit and push
+        id: commit
+        if: steps.auth.outputs.authorized == 'true'
+        env:
+          VERB: ${{ steps.create.outputs.verb }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          # Git refuses a folder that is not there, and a site without photos has none.
+          mkdir -p static/images
+          git add content/ static/images/
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "feat: $VERB content from issue #${{ github.event.issue.number }}"
+            git pull --rebase origin main
+            git push
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Only words for the author's page, so the post goes on without them. It changes the first comment: a new one sends mail.
+      - name: Say that it is going up
+        if: steps.auth.outputs.authorized == 'true' && !contains(fromJSON('["draft", "delete"]'), steps.create.outputs.verb)
+        continue-on-error: true
+        uses: actions/github-script@v9
+        env:
+          COMMENT: ${{ steps.received.outputs.result }}
+        with:
+          script: |
+            const { uploadingStatus } = require('./.github/scripts/publication-status.js');
+            await github.rest.issues.updateComment({
+              ...context.repo,
+              comment_id: Number(process.env.COMMENT),
+              body: uploadingStatus({ edited: context.payload.action === 'edited' }),
+            });
+
+      # A draft changes nothing on the web, so it needs no deploy.
+      - name: Say that the draft is kept
+        if: contains(fromJSON('["draft", "delete"]'), steps.create.outputs.verb)
+        uses: actions/github-script@v9
+        env:
+          VERB: ${{ steps.create.outputs.verb }}
+        with:
+          script: |
+            const { storedStatus } = require('./.github/scripts/publication-status.js');
+            const issue = { ...context.repo, issue_number: context.issue.number };
+            await github.rest.issues.createComment({ ...issue, body: storedStatus({ verb: process.env.VERB }) });
+            await github.rest.issues.update({ ...issue, state: 'closed' });
+
+      - name: Report publication failure
+        if: failure() && steps.auth.outputs.authorized == 'true'
+        uses: actions/github-script@v9
+        env:
+          FORM_ERROR: ${{ steps.create.outputs.form_error }}
+        with:
+          script: |
+            const { failureStatus } = require('./.github/scripts/publication-status.js');
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.issue.number,
+              body: failureStatus({
+                formError: process.env.FORM_ERROR,
+                runUrl: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              }),
+            });
+
+  publish:
+    needs: create-content
+    if: needs.create-content.outputs.revision != '' && !contains(fromJSON('["draft", "delete"]'), needs.create-content.outputs.verb)
+    uses: ./.github/workflows/deploy.yml
+    # The deploy seals the author's page with them.
+    secrets: inherit
+    with:
+      revision: ${{ needs.create-content.outputs.revision }}
+      content_path: ${{ needs.create-content.outputs.content_path }}
+      issue_number: ${{ github.event.issue.number }}

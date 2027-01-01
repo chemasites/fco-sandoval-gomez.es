@@ -8,7 +8,7 @@ Todo se hace desde una página: **https://fco-sandoval-gomez.es/admin/**. Guárd
 2. Escribe el título, el resumen y el texto. También puedes pegarlo desde Word.
 3. Elige la categoría, encima del título. En un trabajo, añade también el lugar y el año.
 4. Toca **Vista previa** para verlo como lo verán los lectores.
-5. Toca **Publicar**. En unos 2 minutos está en la web.
+5. Toca **Publicar**. El panel te enseña cada paso y te avisa cuando ya se ve en la web: suele tardar cerca de un minuto. Puedes cerrar la página.
 
 El texto se guarda solo mientras escribes y aparece en todos tus dispositivos: puedes empezar en el móvil y terminar en el ordenador. Hasta que lo publicas, nadie más lo ve.
 
@@ -26,15 +26,13 @@ El texto se guarda solo mientras escribes y aparece en todos tus dispositivos: p
 
 ## Si algo falla
 
-- **No ves los cambios en la web:** espera 2 minutos y abre el texto con el enlace **Ver**, que muestra siempre la última versión.
+- **No ves los cambios en la web:** espera a que el panel diga que ya se ve, y abre el texto con el enlace **Ver**, que muestra siempre la última versión.
 - **Te quedas sin conexión:** sigue escribiendo. Se guarda en ese dispositivo y se envía cuando vuelve la conexión.
 - **Un borrador sale dos veces, la segunda como "otra versión":** lo has editado en dos dispositivos a la vez. Quédate con una y borra la otra.
 - **Has olvidado la contraseña, o la página dice que solo guarda en ese dispositivo:** avisa a Chema.
 
 Los textos se publican solo en español. El menú y las páginas fijas están también en inglés e italiano.
 
-## Publicar sin esta página
-
-Si la página no funciona, usa los [formularios de GitHub](https://github.com/chemasites/fco-sandoval-gomez.es/issues/new/choose). Ahí el formato se escribe con signos: `## ` al principio de la línea para un título, `**negrita**`, `*cursiva*` y una línea en blanco entre párrafos. Arrastra cada foto al punto del texto donde va. Cuando se publique, recibirás un comentario con el enlace.
+## Archivos a mano
 
 Si editas un archivo a mano y ves una línea `aliases = [...]`, no la borres: sin ella dejan de funcionar los enlaces antiguos en inglés e italiano.

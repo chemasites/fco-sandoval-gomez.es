@@ -14,7 +14,8 @@ printf '%s\n' "$folders" | while IFS= read -r folder; do
   root=$(git -C "${folder:-/}" rev-parse --show-toplevel 2>/dev/null) || continue
   verify="$root/.github/scripts/verify-site.sh"
   [ -x "$verify" ] || continue
-  output=$(cd "$root" && "$verify" 2>&1 </dev/null) && continue
+  if [ -f "$root/tools/folio.mjs" ]; then kind=--browser; else kind=--site; fi
+  output=$(cd "$root" && "$verify" "$kind" 2>&1 </dev/null) && continue
   printf 'Push blocked, site checks failed in %s:\n%s\n' "$root" "$output" | tail -40 >&2
   exit 2
 done

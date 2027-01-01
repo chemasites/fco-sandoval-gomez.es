@@ -3,12 +3,15 @@
 const fs = require('fs');
 const path = require('path');
 const { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } = require('crypto');
+const { readConfig } = require('./site');
 
 const SLOT = 'SEALED_PAGE';
 const KEYS = ['AUTHOR_DRAFTS_TOKEN', 'AUTHOR_ISSUES_TOKEN'];
 const ITERATIONS = 600000;
-// Fixed, so the key a browser remembers still opens the page of the next deploy.
-const SALT = Buffer.from('fco-sandoval-gomez.es');
+// Always the same for a site, so the key a browser remembers opens the page of the next deploy. Another for each site, so
+// one list of guesses does not serve for all of them.
+const SITE = /^base_url = "https?:\/\/(.+?)\/?"$/m.exec(readConfig(path.join(__dirname, '../..')))[1];
+const SALT = Buffer.from(`folio:${SITE}`);
 
 // Keyboards write an accent in one or in two characters. clave.js does the same.
 const deriveKey = password => pbkdf2Sync(password.trim().normalize('NFC'), SALT, ITERATIONS, 32, 'sha256');
@@ -41,14 +44,12 @@ function openPage(html, password) {
 function lockPage(root, secrets) {
   const page = path.join(root, 'admin', 'index.html');
   const door = path.join(root, 'clave', 'index.html');
-  const lacking = ['AUTHOR_PASSWORD', ...KEYS].filter(name => !secrets[name]?.trim());
-  if (lacking.length) {
-    fs.rmSync(path.dirname(page), { recursive: true });
-    // The old address, which would lead to a page that is not there.
-    fs.rmSync(path.join(root, 'escribir'), { recursive: true, force: true });
-  }
+  // A site without photos has no repository for drafts, and its page no place for that key.
+  const keys = KEYS.filter(name => name !== 'AUTHOR_DRAFTS_TOKEN' || fs.readFileSync(page, 'utf8').includes(name));
+  const lacking = ['AUTHOR_PASSWORD', ...keys].filter(name => !secrets[name]?.trim());
+  if (lacking.length) fs.rmSync(path.dirname(page), { recursive: true });
   else {
-    const html = KEYS.reduce((text, name) => fill(text, name, secrets[name].trim()), fs.readFileSync(page, 'utf8'));
+    const html = keys.reduce((text, name) => fill(text, name, secrets[name].trim()), fs.readFileSync(page, 'utf8'));
     fs.writeFileSync(page, sealPage(html, fs.readFileSync(door, 'utf8'), deriveKey(secrets.AUTHOR_PASSWORD)));
   }
   fs.rmSync(path.dirname(door), { recursive: true });

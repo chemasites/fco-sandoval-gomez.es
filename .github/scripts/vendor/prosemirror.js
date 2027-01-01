@@ -1,4 +1,4 @@
-// What static/js/escribir/ uses of ProseMirror. After changing this list or a version, run `npm run vendor`.
+// What static/js/admin/ uses of ProseMirror. After changing this list or a version, run `npm run vendor`.
 export { Fragment, Schema, Slice } from 'prosemirror-model';
 export { EditorState, NodeSelection, Plugin, TextSelection } from 'prosemirror-state';
 export { EditorView } from 'prosemirror-view';

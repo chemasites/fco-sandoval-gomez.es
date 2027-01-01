@@ -2,10 +2,10 @@ const path = require('path');
 const { FormError } = require('./content-creator');
 
 // Photos come from GitHub's form, or from the private repository of the author's page.
-const ASSET_URL = /https:\/\/github\.com\/(?:user-attachments\/assets|(?<drafts>[\w-]+\/[\w-][\w.-]*)\/raw\/(?<branch>[\w-]+)\/fotos)\/(?<id>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\.jpg)?/g;
+const ASSET_URL = /https:\/\/github\.com\/(?:user-attachments\/assets|(?<drafts>[\w.-]+\/[\w.-]+)\/raw\/(?<branch>[\w-]+)\/fotos)\/(?<id>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\.jpg)?/g;
 const ASSET_FILE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-// As the author's page does: WIDEST and TALLEST in static/js/escribir/photos.js.
+// As the author's page does: WIDEST and TALLEST in static/js/admin/photos.js.
 const MAX_WIDTH = 1600;
 const MAX_HEIGHT = 2000;
 
@@ -38,7 +38,7 @@ async function downloadPrivate({ drafts, branch, id }, { fetch, token, resize })
 // nobody else could see it.
 async function localizeImages(result, { fetch = globalThis.fetch, fs = require('fs'), resize = resizeImage, staticRoot = 'static', token = '', log = console.warn } = {}) {
   const slug = path.basename(result.filename, '.md');
-  const folder = path.posix.join('images', result.contentType, slug);
+  const folder = path.posix.join('images', result.section, slug);
   const directory = path.join(staticRoot, folder);
   const stored = new Map();
   if (fs.existsSync(directory)) {
@@ -75,8 +75,8 @@ async function localizeImages(result, { fetch = globalThis.fetch, fs = require('
 
   let content = result.content;
   for (const [url, file] of local) {
-    // The front matter image is a path under static/; body images are site URLs.
-    content = content.replace(`\nimage = "${url}"\n`, `\nimage = "${file}"\n`).replaceAll(url, `/${file}`);
+    // The front matter names a path under static/; the text, an address of the site.
+    content = content.replaceAll(` = "${url}"\n`, ` = "${file}"\n`).replaceAll(url, `/${file}`);
   }
   if (content !== result.content) fs.writeFileSync(result.filename, content);
   return { ...result, content };

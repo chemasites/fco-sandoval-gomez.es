@@ -2,15 +2,13 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
-const NODE = ['.github/scripts/**'];
+const NODE = ['.github/scripts/**', 'tools/**'];
 
 export default [
   { ignores: ['**/node_modules/', '**/vendor/', 'public/'] },
   js.configs.recommended,
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   { files: ['static/js/**/*.js'], languageOptions: { globals: globals.browser } },
-  // It runs after main.js, which has showDialog.
-  { files: ['static/js/anexo-tesis.js'], languageOptions: { globals: { showDialog: 'readonly' } } },
   { files: NODE, languageOptions: { globals: globals.node } },
   { files: ['.github/scripts/*.js'], languageOptions: { sourceType: 'commonjs' } },
   { files: ['.github/scripts/*.test.js'], languageOptions: { globals: globals.jest } },

@@ -58,8 +58,7 @@
             {{ <sections.section_header title={i18n.nav_investigacion} link_url={lang_prefix ~ "investigacion/"} link_text={i18n.home_research_link} /> }}
             <ol class="index-list">
                 {% for item in investigacion.pages[:4] %}
-                {% set links = item.extra.links or [] %}
-                {{ <cards.index_row title={item.title} url={links[0].url if links else item.permalink} external={links | length > 0} label={item.extra.category or ""} year={item.date | date(format="%Y")} lang={item.lang} /> }}
+                {{ <cards.index_row title={item.title} url={item.extra.url or item.permalink} external={item.extra.url is defined} label={item.extra.category or ""} year={item.date | date(format="%Y")} lang={item.lang} /> }}
                 {% endfor %}
             </ol>
         </div>

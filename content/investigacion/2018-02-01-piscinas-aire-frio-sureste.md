@@ -6,8 +6,6 @@ aliases = ["/en/investigacion/piscinas-aire-frio-sureste/", "/it/investigacion/p
 [extra]
 category = "Artículo"
 coauthors = "David Espín Sánchez, Víctor Ruiz Álvarez, Marcos Ruiz Álvarez, José María Serna García"
-[[extra.links]]
-name = "ResearchGate"
 url = "https://www.researchgate.net/publication/326024680_Caracteristicas_de_las_Piscinas_de_Aire_Frio_CAPs_en_el_interior_sureste_peninsular"
 +++
 

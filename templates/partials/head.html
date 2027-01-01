@@ -4,9 +4,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="google" content="notranslate">
 
-{# Only programs of this site run, whatever a post carries. The author's page and its door need two inline ones. #}
-{% set private = page and page.extra.private %}
-<meta http-equiv="Content-Security-Policy" content="script-src 'self'{% if private %} 'unsafe-inline'{% endif %}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://www.youtube.com">
+{% include "partials/policy.html" %}
 
 {# Favicon #}
 <link rel="icon" type="image/x-icon" href="{{ get_url(path='images/sando-navbar.ico') }}">
@@ -153,7 +151,7 @@
       "datePublished": {{ page.date | date(format="%Y-%m-%d") | json_encode() | replace(from="<", to="\\u003c") | safe }},
       "dateModified": {{ (page.updated or page.date) | date(format="%Y-%m-%d") | json_encode() | replace(from="<", to="\\u003c") | safe }},
       {% if page.extra.category %}"articleSection": {{ page.extra.category | json_encode() | replace(from="<", to="\\u003c") | safe }},{% endif %}
-      {% if page.extra.url %}"sameAs": {{ page.extra.url | json_encode() | replace(from="<", to="\\u003c") | safe }},{% elif page.extra.links %}"sameAs": {{ page.extra.links[0].url | json_encode() | replace(from="<", to="\\u003c") | safe }},{% endif %}
+      {% if page.extra.url %}"sameAs": {{ page.extra.url | json_encode() | replace(from="<", to="\\u003c") | safe }},{% endif %}
       "mainEntityOfPage": {{ page.permalink | json_encode() | replace(from="<", to="\\u003c") | safe }},
       "isPartOf": { "@id": {{ website_id | json_encode() | replace(from="<", to="\\u003c") | safe }} }
     }
@@ -217,7 +215,5 @@
 }
 </script>
 
-{# Counts visits. Not on the author's page. #}
-{% if not private %}
+{# Counts visits. The panel has its own head, so the author is not counted. #}
 <script async src="{{ get_url(path='js/vendor/visits.js', cachebust=true) }}" data-key="{{ config.extra.cronitor_client_key }}"></script>
-{% endif %}

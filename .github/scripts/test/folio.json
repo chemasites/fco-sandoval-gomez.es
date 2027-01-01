@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "support": "Avisa a quien lleva tu web.",
+  "timezone": "Europe/Madrid",
+  "kinds": [
+    {
+      "id": "articulo",
+      "section": "articulos",
+      "name": "Artículo",
+      "create": "Nuevo artículo",
+      "hint": "Un texto con fotos.",
+      "fields": [
+        { "id": "title", "label": "Título", "type": "text", "required": true },
+        { "id": "description", "label": "Resumen", "placeholder": "Resumen, en una o dos frases", "type": "text", "required": true },
+        { "id": "date", "label": "Fecha", "type": "date" },
+        { "id": "category", "label": "Categoría", "called": "la categoría", "type": "choice", "required": true, "options": ["Taller", "Oficio", "Noticias"] },
+        { "id": "image", "label": "Portada", "type": "image" },
+        { "id": "content", "label": "Texto", "type": "content", "required": true }
+      ]
+    },
+    {
+      "id": "proyecto",
+      "section": "proyectos",
+      "name": "Proyecto",
+      "create": "Nuevo proyecto",
+      "hint": "Un trabajo terminado, con lugar, año y fotos.",
+      "fields": [
+        { "id": "title", "label": "Título", "type": "text", "required": true },
+        { "id": "description", "label": "Resumen", "placeholder": "Resumen, en una o dos frases", "type": "text", "required": true },
+        { "id": "date", "label": "Fecha", "type": "date" },
+        { "id": "category", "label": "Categoría", "called": "la categoría", "type": "choice", "required": true, "options": ["Casa", "Local", "Restauración"] },
+        { "id": "location", "label": "Lugar", "placeholder": "Ciudad y región", "type": "text", "required": true },
+        { "id": "year", "label": "Año", "type": "text", "required": true },
+        { "id": "image", "label": "Portada", "type": "image" },
+        { "id": "content", "label": "Texto", "type": "content", "required": true }
+      ]
+    },
+    {
+      "id": "enlace",
+      "section": "prensa",
+      "name": "Prensa",
+      "create": "Nueva mención en prensa",
+      "hint": "Un enlace a otro medio.",
+      "fields": [
+        { "id": "title", "label": "Título", "type": "text", "required": true },
+        { "id": "description", "label": "Resumen", "placeholder": "Resumen, en una o dos frases", "type": "text", "required": true },
+        { "id": "date", "label": "Fecha", "type": "date" },
+        { "id": "source", "label": "Medio", "type": "text", "required": true },
+        { "id": "url", "label": "Enlace", "type": "url", "required": true },
+        { "id": "format", "label": "Formato", "type": "choice", "options": ["Entrevista", "Reportaje"] }
+      ]
+    },
+    {
+      "id": "concierto",
+      "section": "conciertos",
+      "name": "Concierto",
+      "create": "Nuevo concierto",
+      "hint": "Fecha, ciudad y sala.",
+      "title_from": ["city", "venue"],
+      "fields": [
+        { "id": "date", "label": "Fecha", "called": "la fecha", "type": "date", "required": true },
+        { "id": "city", "label": "Ciudad", "called": "la ciudad", "type": "text", "required": true },
+        { "id": "access", "label": "Acceso", "type": "choice", "required": true, "options": ["Público", "Privado"], "note": "Lo que escribes queda guardado en público, también si es privado: no pongas nombres ni direcciones de particulares." },
+        { "id": "venue", "label": "Sala o lugar", "called": "la sala", "type": "text" },
+        { "id": "time", "label": "Hora", "called": "la hora", "type": "time" },
+        { "id": "region", "label": "Región", "called": "la región", "type": "text", "placeholder": "Región de Murcia" },
+        { "id": "url", "label": "Enlace de entradas", "type": "url" },
+        { "id": "price", "label": "Precio en euros", "type": "number", "note": "Escribe 0 si es gratis." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{# The page of the panel, apart from the pages of the site: it has its own styles, in sass/admin.scss. #}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <title>{% block title %}{{ config.title }}{% endblock %}</title>
+    {% include "partials/policy.html" %}
+    {% include "partials/panel-head.html" %}
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">{% include "partials/logo.html" %}</div>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

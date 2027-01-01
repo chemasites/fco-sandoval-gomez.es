@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "support": "Avisa a Chema.",
+  "timezone": "Europe/Madrid",
+  "kinds": [
+    {
+      "id": "articulo",
+      "section": "articulos",
+      "name": "Artículo",
+      "create": "Nuevo artículo",
+      "hint": "Un texto con fotos.",
+      "fields": [
+        { "id": "title", "label": "Título", "type": "text", "required": true },
+        { "id": "description", "label": "Resumen", "placeholder": "Resumen, en una o dos frases", "type": "text", "required": true },
+        { "id": "date", "label": "Fecha", "type": "date" },
+        { "id": "category", "label": "Categoría", "called": "la categoría", "type": "choice", "required": true, "options": ["Patrimonio", "Reflexiones"] },
+        { "id": "image", "label": "Portada", "type": "image" },
+        { "id": "content", "label": "Texto", "type": "content" }
+      ]
+    },
+    {
+      "id": "trabajo",
+      "section": "trabajos",
+      "name": "Trabajo",
+      "create": "Nuevo trabajo",
+      "hint": "Un proyecto o una obra, con lugar, año y fotos.",
+      "fields": [
+        { "id": "title", "label": "Título", "type": "text", "required": true },
+        { "id": "description", "label": "Resumen", "placeholder": "Resumen, en una o dos frases", "type": "text", "required": true },
+        { "id": "date", "label": "Fecha", "type": "date" },
+        { "id": "category", "label": "Categoría", "called": "la categoría", "type": "choice", "required": true, "options": ["Rehabilitación", "Restauración", "Obra nueva", "Proyecto", "Dirección de obra", "Consultoría", "Investigación"] },
+        { "id": "location", "label": "Ubicación", "called": "la ubicación", "placeholder": "Caravaca de la Cruz, Murcia", "type": "text", "required": true },
+        { "id": "year", "label": "Año", "called": "el año", "placeholder": "2025 o 2020-2024", "type": "text", "required": true },
+        { "id": "image", "label": "Portada", "type": "image" },
+        { "id": "content", "label": "Texto", "type": "content" }
+      ]
+    },
+    {
+      "id": "investigacion",
+      "section": "investigacion",
+      "name": "Investigación",
+      "create": "Nueva investigación",
+      "hint": "Una publicación académica y su enlace.",
+      "fields": [
+        { "id": "title", "label": "Título", "type": "text", "required": true },
+        { "id": "original_title", "label": "Título original", "placeholder": "Si está en otro idioma", "type": "text" },
+        { "id": "description", "label": "Resumen", "type": "text", "required": true },
+        { "id": "date", "label": "Fecha", "type": "date" },
+        { "id": "category", "label": "Tipo de publicación", "called": "el tipo de publicación", "type": "choice", "required": true, "options": ["Artículo", "Libro", "Capítulo de Libro", "Ponencia", "Conferencia"] },
+        { "id": "year", "label": "Año", "placeholder": "2025 o 2020-2024", "type": "text" },
+        { "id": "coauthors", "label": "Coautores", "placeholder": "Juan García, María López", "type": "text" },
+        { "id": "url", "label": "Enlace", "placeholder": "https://www.researchgate.net/publication/...", "type": "url" }
+      ]
+    },
+    {
+      "id": "publicacion",
+      "section": "publicaciones",
+      "name": "Publicación",
+      "create": "Nueva publicación",
+      "hint": "Un enlace a un artículo en otro medio.",
+      "fields": [
+        { "id": "title", "label": "Título", "type": "text", "required": true },
+        { "id": "description", "label": "Resumen", "placeholder": "Resumen, en una o dos frases", "type": "text", "required": true },
+        { "id": "date", "label": "Fecha", "type": "date" },
+        { "id": "source", "label": "Medio", "called": "el medio", "placeholder": "El Noroeste Digital", "type": "text", "required": true },
+        { "id": "url", "label": "Enlace", "called": "el enlace", "type": "url", "required": true }
+      ]
+    }
+  ]
+}

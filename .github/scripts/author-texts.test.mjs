@@ -5,46 +5,46 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { load } from 'js-yaml';
+import folio from './folio.js';
 import creator from './content-creator.js';
 import status from './publication-status.js';
-import { parse, schema, serialize } from '../../static/js/escribir/markdown.js';
-import { KINDS, answer, issueBody, kindOf, readForm, readPost, stateOf, withdrawalBody } from '../../static/js/escribir/texts.js';
+import { parse, schema, serialize } from '../../static/js/admin/markdown.js';
+import { answer, issueBody, kindOf, readPost, stateOf, withdrawalBody } from '../../static/js/admin/texts.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
+// Posts of its own: the ones of the site change, and its kinds too.
+const here = fileURLToPath(new URL('./test/', import.meta.url));
+const { kinds: KINDS } = folio.loadFolio(process.env.FOLIO_ROOT);
 const sections = Object.values(KINDS).map(({ section }) => section);
-const formOf = kind => readForm(load(fs.readFileSync(path.join(root, `.github/ISSUE_TEMPLATE/${kind}.yml`), 'utf8')).body);
 
 function sandbox(t) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'texts-'));
   t.after(() => fs.rmSync(folder, { recursive: true }));
-  for (const section of sections) fs.cpSync(path.join(root, 'content', section), path.join(folder, section), { recursive: true });
+  for (const section of sections) fs.cpSync(path.join(here, 'content', section), path.join(folder, section), { recursive: true });
   return folder;
 }
 
-const posts = sections.flatMap(section => fs.readdirSync(path.join(root, 'content', section))
+const posts = sections.flatMap(section => fs.readdirSync(path.join(here, 'content', section))
   .filter(name => /^\d{4}-/.test(name)).map(name => `${section}/${name}`));
-const send = (body, kind, issueNumber, folder) => creator.saveContent(creator.createContent(body, [kind], { issueNumber, defaultDate: '2030-01-01' }), fs, folder);
+const send = (body, issueNumber, folder) => creator.saveContent(creator.createContent(body, { issueNumber, defaultDate: '2030-01-01' }), fs, folder);
 const lines = front => front.split('\n').filter(Boolean).map(line => line.replace(/^category = .*/, category => category.toLowerCase()));
-// Publishing puts these two again: the issue that sent the post, and whether it is off the site.
-const own = front => lines(front).filter(line => !/^(?:source_issue|draft) = /.test(line));
 // Spaces that Markdown does not show.
 const seen = body => body.replace(/[ \t]+\n/g, '\n').replace(/\n\n(?=\{% <\/media)/g, '\n').replace(/([^\n])\n(?=[^\n{!<-])/g, '$1 ').trim();
 const split = text => /^\+\+\+\n([\s\S]*?)\n\+\+\+\n?([\s\S]*)$/.exec(text).slice(1);
 
 test('opening a published post and sending it untouched changes nothing', t => {
   const folder = sandbox(t);
-  assert.ok(posts.length >= 60);
+  assert.ok(posts.length >= 4);
   posts.forEach((file, index) => {
-    const kind = kindOf(file);
-    const before = fs.readFileSync(path.join(root, 'content', file), 'utf8');
-    const form = formOf(kind);
+    const kind = kindOf(KINDS, file);
+    const before = fs.readFileSync(path.join(here, 'content', file), 'utf8');
+    const form = KINDS[kind].fields;
     const fields = readPost(form, before);
     if ('content' in fields) fields.content = serialize(parse(fields.content));
-    send(issueBody(form, { fields, file }, '2030-01-01T00:00:00Z'), kind, 900 + index, folder);
+    send(issueBody(form, { fields, file, kind }, '2030-01-01T00:00:00Z'), 900 + index, folder);
     const [oldFront, oldBody] = split(before);
     const [front, body] = split(fs.readFileSync(path.join(folder, file), 'utf8'));
-    assert.deepEqual(new Set(lines(front)), new Set([...own(oldFront), `source_issue = ${900 + index}`]), file);
+    assert.deepEqual(new Set(lines(front)), new Set([...lines(oldFront), `source_issue = ${900 + index}`]), file);
     assert.equal(seen(body), seen(oldBody), file);
   });
   assert.equal(fs.readdirSync(folder, { recursive: true }).filter(name => /\d{4}-.*\.md$/.test(name)).length, posts.length, 'no post is written twice');
@@ -53,16 +53,17 @@ test('opening a published post and sending it untouched changes nothing', t => {
 test('a withdrawn post leaves the site and comes back as it was', t => {
   const folder = sandbox(t);
   const file = posts.find(name => name.startsWith('articulos/'));
-  const form = formOf('nuevo-articulo');
+  const kind = 'articulo';
+  const form = KINDS[kind].fields;
   const before = fs.readFileSync(path.join(folder, file), 'utf8');
-  const body = withdrawalBody(file, '2030-01-01T00:00:00Z');
+  const body = withdrawalBody({ file, kind }, '2030-01-01T00:00:00Z');
   assert.equal(creator.isWithdrawal(body), true);
-  assert.equal(creator.isWithdrawal(issueBody(form, { fields: { content: 'Retirado de la web.' }, file }, 'x')), false);
+  assert.equal(creator.isWithdrawal(issueBody(form, { fields: { content: 'Retirado de la web.' }, file, kind }, 'x')), false);
   creator.withdrawContent(body, 77, fs, folder);
   assert.match(split(fs.readFileSync(path.join(folder, file), 'utf8'))[0], /^draft = true$/m);
-  send(issueBody(form, { fields: readPost(form, before), file }, 'later'), 'nuevo-articulo', 77, folder);
+  send(issueBody(form, { fields: readPost(form, before), file, kind }, 'later'), 77, folder);
   const [front, article] = split(fs.readFileSync(path.join(folder, file), 'utf8'));
-  assert.deepEqual(new Set(lines(front)), new Set([...own(split(before)[0]), 'source_issue = 77']));
+  assert.deepEqual(new Set(lines(front)), new Set([...lines(split(before)[0]), 'source_issue = 77']));
   assert.equal(article.trim(), split(before)[1].trim());
 });
 
@@ -108,6 +109,8 @@ test('says where a text is in its life', () => {
     ['withdrawing', { sent: { ...sent, action: 'withdraw' } }, true],
     ['slow', { sent: { ...sent, action: 'withdraw', at: '2020-01-01T00:00:00Z' } }, true],
     ['published', after('publicado'), true],
+    ['updating', { sent: { ...sent, again: true } }, true],
+    ['updated', { ...after('publicado'), sent: { ...sent, again: true } }, true],
     ['edited', after('publicado', 'now'), true],
     ['withdrawn', after('retirado', 'now'), false],
     ['rejected', after('error', 'now'), true],
@@ -116,8 +119,8 @@ test('says where a text is in its life', () => {
 });
 
 test('the page names every module it is made of', () => {
-  const [, named] = /set modules = (\[.+\])/.exec(fs.readFileSync(path.join(root, 'templates/escribir.html'), 'utf8'));
-  const files = fs.readdirSync(path.join(root, 'static/js/escribir')).filter(name => name !== 'page.js').map(name => `escribir/${path.parse(name).name}`);
+  const [, named] = /set modules = (\[.+\])/.exec(fs.readFileSync(path.join(root, 'templates/admin.html'), 'utf8'));
+  const files = fs.readdirSync(path.join(root, 'static/js/admin')).filter(name => name !== 'page.js').map(name => `admin/${path.parse(name).name}`);
   assert.deepEqual(JSON.parse(named), [...files.sort(), 'vendor/prosemirror']);
 });
 
@@ -133,4 +136,12 @@ test('only the site itself says that a text is published', () => {
     status.receivedStatus({ edited: true }), status.failureStatus({ formError: 'Falta la foto' }), status.failureStatus({ runUrl }),
     status.publicationStatus({ deployed: false, runUrl }).body, published('https://site.example/'), status.publicationStatus({ deployed: true, withdrawn: true, runUrl }).body,
   ].map(body => read(body).state), ['recibido', 'error', 'fallo', 'fallo', 'publicado', 'retirado']);
+  // An older page knows only the first mark.
+  const uploading = read(status.uploadingStatus({ edited: true }));
+  assert.deepEqual([uploading.state, uploading.isUploading, read(status.receivedStatus({ edited: true })).isUploading], ['recibido', true, false]);
+
+  // What was made before the text was saved is old, whoever answers later.
+  const comment = (body, time) => ({ body, created_at: '2030-01-01T00:00:00Z', updated_at: time, user: { login: 'github-actions[bot]' } });
+  const both = [comment(status.uploadingStatus({ edited: true }), '2030-01-01T00:01:00Z'), comment(published('https://site.example/'), '2030-01-01T00:02:00Z')];
+  assert.equal(answer(both, 'https://site.example').savedAt, '2030-01-01T00:01:00Z');
 });

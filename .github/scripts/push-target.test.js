@@ -5,7 +5,7 @@ const path = require('path');
 const { pushTargets } = require('./push-target');
 
 const here = __dirname;
-const other = path.join(__dirname, 'vendor');
+const other = path.join(__dirname, 'test');
 
 describe('the folder a command pushes from', () => {
   it.each([
@@ -14,25 +14,26 @@ describe('the folder a command pushes from', () => {
     'echo $(git push)', 'out="$(git push 2>&1)"', 'echo "a `git push`"', "# don't forget\ngit push", 'until git push; do sleep 5; done', 'while ! git push; do sleep 5; done',
     'if false; then :; elif git push; then :; fi', 'echo x | xargs git push', 'nice git push', 'timeout -s KILL 60 git push', 'env -u FOO git push', 'sudo -u me git push',
     'bash -c -- "git push"', 'sh -c -x "git push"', 'eval "git push"', 'cat <<EOF | sh\ngit push\nEOF', 'git subtree push -P docs origin x', 'git lfs push origin main', "cat <<EOF > notes.txt\nit's late\nEOF\ngit push",
-    'git commit -m "$(echo "(")" && git push', 'cat <<EOF && git push\ntext\nEOF', 'bash <<EOF\ngit push\nEOF', 'cat <<< "a" && git push', '(cd vendor && ls); git push',
+    'git commit -m "$(echo "(")" && git push', 'cat <<EOF && git push\ntext\nEOF', 'bash <<EOF\ngit push\nEOF', 'cat <<< "a" && git push', '(cd test && ls); git push',
   ])('sees the push of %j', line => expect(pushTargets(line, here)).toEqual([here]));
 
-  it.each([`git -C ${other} push`, 'git -C vendor push', 'cd vendor && git push', 'pushd vendor; git push', `cd "${other}"; git push`, "sh -c 'cd vendor && git push'"])('follows %j to the other folder', line => {
+  it.each([`git -C ${other} push`, 'git -C test push', 'cd test && git push', 'pushd test; git push', `cd "${other}"; git push`, "sh -c 'cd test && git push'"])('follows %j to the other folder', line => {
     expect(pushTargets(line, here)).toEqual([other]);
   });
 
-  it('comes back from a subshell', () => expect(pushTargets('(cd vendor && git push); git push', here)).toEqual([other, here]));
+  it('comes back from a subshell', () => expect(pushTargets('(cd test && git push); git push', here)).toEqual([other, here]));
 
-  it('names every folder once', () => expect(pushTargets('git push; git push --tags; git -C vendor push', here)).toEqual([here, other]));
+  it('names every folder once', () => expect(pushTargets('git push; git push --tags; git -C test push', here)).toEqual([here, other]));
 
   it.each(['rg "git push" README.md', 'git stash push', 'git commit -m "fix: git push"', 'echo git push', 'git log --grep push', 'git status', '# git push',
     'git commit -m "$(cat <<\'EOF\'\nfix: detect git push in quotes\nEOF\n)"', 'git commit -F - <<EOF\ndocs: when to\ngit push\nEOF', "echo '$(git push)'", ''])(
     'leaves %j alone', line => expect(pushTargets(line, here)).toEqual([]));
 });
 
-describe('the hook', () => {
-  const root = path.join(__dirname, '../..');
-  const hook = path.join(root, '.agnostic-ai/scripts/pre-push-check.sh');
+const root = path.join(__dirname, '../..');
+const hook = path.join(root, '.agnostic-ai/scripts/pre-push-check.sh');
+// An adopted site may leave the hook out.
+(fs.existsSync(hook) ? describe : describe.skip)('the hook', () => {
   let folder;
   beforeEach(() => {
     folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hook-')));
@@ -44,10 +45,17 @@ describe('the hook', () => {
   const run = command => spawnSync(hook, { cwd: root, input: JSON.stringify({ cwd: root, tool_input: { command } }), encoding: 'utf8' });
 
   it('blocks a push when the checks of that folder fail, and says why', () => {
-    verify('echo broken; exit 1');
+    verify('echo "broken $1"; exit 1');
     const { status, stderr } = run(`git -C ${folder} push`);
     expect(status).toBe(2);
-    expect(stderr).toContain('broken');
+    expect(stderr).toContain('broken --site');
+  });
+
+  it('runs the long checks where the core is made', () => {
+    fs.mkdirSync(path.join(folder, 'tools'));
+    fs.writeFileSync(path.join(folder, 'tools/folio.mjs'), '');
+    verify('echo "broken $1"; exit 1');
+    expect(run(`git -C ${folder} push`).stderr).toContain('broken --browser');
   });
 
   it('lets a good push and any other command through', () => {

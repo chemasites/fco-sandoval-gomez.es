@@ -1,0 +1,12 @@
+{
+  "name": "visits",
+  "private": true,
+  "description": "Builds the visit counter that the pages load: npm install, then npm run build.",
+  "scripts": {
+    "build": "esbuild visits.js --bundle --format=iife --minify --target=es2022 --outfile=../../static/js/vendor/visits.js '--banner:js=/* Cronitor RUM (https://github.com/cronitorio/cronitor-rum-js), Apache License 2.0. Built with npm run build in scripts/visits. */'"
+  },
+  "devDependencies": {
+    "@cronitorio/cronitor-rum": "0.4.2",
+    "esbuild": "^0.28.2"
+  }
+}
