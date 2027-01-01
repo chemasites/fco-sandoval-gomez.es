@@ -9,7 +9,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/checkout@v4.2.2
+    - uses: actions/checkout@v7.0.1
       with:
         repository: Chemaclass/fco-sandoval-gomez-anexo
         token: ${{ inputs.token }}
