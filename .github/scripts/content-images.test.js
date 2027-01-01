@@ -15,7 +15,7 @@ describe('localizeImages', () => {
   const run = (content, name = '2026-09-08-post.md') => {
     const filename = path.join(root, name);
     fs.writeFileSync(filename, content);
-    return localizeImages({ filename, content, contentType: 'articulos' }, options);
+    return localizeImages({ filename, content, section: 'articulos' }, options);
   };
   const folder = () => path.join(root, 'static', 'images', 'articulos', '2026-09-08-post');
 
@@ -84,7 +84,9 @@ describe('localizeImages', () => {
   });
 });
 
-it.each([['jpeg', 3000, 6000, [1000, 2000]], ['png', 3200, 1000, [1600, 500]], ['jpeg', 400, 300, [400, 300]]])('makes a %s of %i x %i fit the page and keeps its format', async (format, width, height, size) => {
+it.each([
+  ['jpeg', 3000, 6000, [1000, 2000]], ['png', 3200, 1000, [1600, 500]], ['jpeg', 400, 300, [400, 300]],
+])('makes a %s of %i x %i fit the page and keeps its format', async (format, width, height, size) => {
   const sharp = require('sharp');
   const photo = await sharp({ create: { width, height, channels: 3, background: '#2f6f64' } }).toFormat(format).toBuffer();
   const made = await sharp(await resizeImage(photo)).metadata();

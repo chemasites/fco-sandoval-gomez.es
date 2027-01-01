@@ -50,6 +50,7 @@ generate_feeds = false
 build_search_index = false
 
 [extra]
+frames = ["https://www.youtube.com"]
 repository = "chemasites/fco-sandoval-gomez.es"
 # Private repository and branch: the texts and photos of the author's page until they are published.
 drafts_repository = "chemasites/fco-sandoval-gomez.es-drafts#main"

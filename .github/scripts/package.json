@@ -1,24 +1,20 @@
 {
-  "name": "content-creator-scripts",
-  "version": "1.0.0",
-  "description": "Scripts for creating content from GitHub issues",
+  "name": "zola-folio",
+  "version": "0.9.2",
+  "description": "The panel, the publisher and the checks of a site made with zola-folio",
   "scripts": {
-    "lint": "cd ../.. && eslint --config .github/scripts/eslint.config.mjs .github/scripts static/js",
+    "lint": "cd ../.. && eslint --no-error-on-unmatched-pattern --config .github/scripts/eslint.config.mjs .github/scripts static/js/admin static/js/clave.js static/js/main.js static/js/search.js $(test -d tools && echo tools static/js/theme.js)",
     "types": "node check-types.js",
-    "test": "jest && node --test author-texts.test.mjs",
-    "test:watch": "jest --watch",
-    "test:browser": "node browser-checks.cjs",
-    "vendor": "esbuild vendor/prosemirror.js --bundle --format=esm --minify --target=es2022 --outfile=../../static/js/vendor/prosemirror.js '--banner:js=// @ts-nocheck\n/* ProseMirror (https://prosemirror.net) and markdown-it (https://github.com/markdown-it/markdown-it), MIT License. Built with npm run vendor. */' && esbuild vendor/visits.js --bundle --format=iife --minify --target=es2022 --outfile=../../static/js/vendor/visits.js '--banner:js=/* Cronitor RUM (https://github.com/cronitorio/cronitor-rum-js), Apache License 2.0. Built with npm run vendor. */'"
+    "test": "FOLIO_ROOT=\"$PWD/test\" jest && FOLIO_ROOT=\"$PWD/test\" node --test author-texts.test.mjs",
+    "vendor": "esbuild vendor/prosemirror.js --bundle --format=esm --minify --target=es2022 --outfile=../../static/js/vendor/prosemirror.js '--banner:js=// @ts-nocheck\n/* ProseMirror (https://prosemirror.net) and markdown-it (https://github.com/markdown-it/markdown-it), MIT License. Built with npm run vendor. */'"
   },
   "devDependencies": {
-    "@cronitorio/cronitor-rum": "0.4.2",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "jest": "^29.7.0",
-    "js-yaml": "^5.6.2",
     "markdown-it": "^15.3.0",
     "playwright": "^1.58.2",
     "prosemirror-commands": "^1.7.3",

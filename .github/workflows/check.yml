@@ -1,4 +1,4 @@
-name: Check website
+name: Check
 on:
   pull_request:
   push:
@@ -10,21 +10,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    name: check${{ matrix.annex && ' with the thesis annex' || '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # Pull requests from forks cannot read the annex.
-        annex: ${{ fromJSON(github.event_name == 'push' && '[false, true]' || '[false]') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/thesis-annex
-        if: matrix.annex
-        with:
-          token: ${{ secrets.THESIS_ANNEX_TOKEN }}
       - uses: taiki-e/install-action@v2
         with:
           tool: zola@0.23.6
@@ -33,6 +25,16 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: .github/scripts/package-lock.json
-      - run: npm ci && npx playwright install --with-deps chromium
+      - run: npm ci
         working-directory: .github/scripts
-      - run: .github/scripts/verify-site.sh --browser
+      # The long checks prove the core. A change of the site's own files does not need them.
+      - env:
+          # A pull request is checked as a merge, whose first parent is main. A push may bring several commits.
+          FOLIO_BASE: ${{ github.event_name == 'pull_request' && 'HEAD~1' || github.event.before }}
+          # The machine of GitHub brings it, so there is no browser to install.
+          BROWSER_EXECUTABLE: /usr/bin/google-chrome
+        run: |
+          # After a forced push, the commit from before is not here.
+          git cat-file -e "$FOLIO_BASE" 2>/dev/null || export FOLIO_BASE=HEAD~1
+          if git diff --quiet "$FOLIO_BASE" -- folio.lock.json .github static/js templates sass tools 2>/dev/null; then kind=--site; else kind=--browser; fi
+          .github/scripts/verify-site.sh "$kind"

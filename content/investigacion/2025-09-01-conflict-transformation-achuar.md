@@ -7,8 +7,6 @@ aliases = ["/en/investigacion/conflict-transformation-achuar/", "/it/investigaci
 original_title = "Conflict and Transformation: Historic Perspectives of Architectural Heritage in Achuar Communities (Ecuador)"
 category = "Ponencia"
 coauthors = "David Eduardo Morocho Jaramillo, Camilla Mileto"
-[[extra.links]]
-name = "ResearchGate"
 url = "https://www.researchgate.net/publication/395753333_Conflict_and_Transformation_Historic_Perspectives_of_Architectural_Heritage_in_Achuar_Communities_Ecuador"
 +++
 

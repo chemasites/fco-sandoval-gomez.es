@@ -4,7 +4,7 @@ description = "Un análisis de las decisiones arquitectónicas en la serie Pluri
 date = 2025-12-26
 aliases = ["/en/articulos/arquitectura-pluribus/", "/it/articulos/arquitectura-pluribus/"]
 [extra]
-category = "REFLEXIONES"
+category = "Reflexiones"
 image = "images/articulos/2025-01-15-arquitectura-pluribus/f911f25c-1acf-4b3c-bd18-6acd5e7aac91.jpg"
 +++
 

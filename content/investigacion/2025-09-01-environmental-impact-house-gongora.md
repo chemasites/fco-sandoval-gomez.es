@@ -7,8 +7,6 @@ aliases = ["/en/investigacion/environmental-impact-house-gongora/", "/it/investi
 original_title = "Approximation to the Environmental Impact of the House of Gongora, Cehegín (Murcia, Spain): an LCA Perspective"
 category = "Ponencia"
 coauthors = "Alberto Quintana Gallardo, Vanesa Saez, Ignacio Guillen"
-[[extra.links]]
-name = "ResearchGate"
 url = "https://www.researchgate.net/publication/395786433_Approximation_to_the_Environmental_Impact_of_the_House_of_Gongora_Cehegin_Murcia_Spain_an_LCA_Perspective"
 +++
 

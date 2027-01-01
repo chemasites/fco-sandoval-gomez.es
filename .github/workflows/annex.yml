@@ -1,0 +1,37 @@
+# The checks of the site with the real thesis annex. check.yml runs them without it, as in a fresh clone.
+name: Check with the thesis annex
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: annex-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/thesis-annex
+        with:
+          token: ${{ secrets.THESIS_ANNEX_TOKEN }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: zola@0.23.6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: .github/scripts/package-lock.json
+      - run: npm ci
+        working-directory: .github/scripts
+      - env:
+          BROWSER_EXECUTABLE: /usr/bin/google-chrome
+        run: |
+          zola build
+          scripts/site-checks.sh public --browser

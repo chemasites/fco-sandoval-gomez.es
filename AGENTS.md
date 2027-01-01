@@ -2,10 +2,11 @@
 
 # fco-sandoval-gomez.es
 
-Portfolio of Francisco Sandoval Gómez (architecture and heritage conservation), built with Zola and Tera 2. Every push to `main` deploys to GitHub Pages (`.github/workflows/main.yml`).
+Portfolio of Francisco Sandoval Gómez (architecture and heritage conservation), built with Zola and Tera 2. Every push to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`).
 
 - Posts are written in Spanish only. Static pages and UI strings exist in Spanish, English and Italian.
 - `zola serve` previews at http://127.0.0.1:1111/.
+- The panel (`/admin/`), the publisher and their checks come from `chemasites/zola-folio`. `folio.lock.json` names those files: never edit them here. Change them there, and bring them with `node tools/folio.mjs update`, run from that repository.
 - Before a push, run the checks in `.agnostic-ai/skills/verify-site.md`.
 - If `.claude/skills/` or `.agents/skills/` is missing, run `agnostic-ai sync`: a fresh clone has no skills and no check before a push until then.
 
@@ -13,10 +14,12 @@ Where things are:
 
 - `content/`: posts in `articulos/`, `investigacion/`, `trabajos/`, `publicaciones/`; static pages at the top level
 - `templates/`: pages, `components/`, `partials/`
-- `sass/style.scss`: the only stylesheet
+- `sass/style.scss`: the styles of the site. `sass/admin.scss` is only for the panel: its colours and fonts go in `:root`
 - `config.toml`: site config and all UI strings
-- `static/js/escribir/`: the page where the author writes; `node .github/scripts/author-demo.cjs` runs it with a pretend GitHub
-- `.github/scripts/`: checks, and the code that turns what the author sends into posts
+- `folio.json`: the kinds of text that the author publishes, and their fields
+- `static/js/admin/`: the panel; `node .github/scripts/author-demo.cjs` runs it with a pretend GitHub
+- `.github/scripts/`: the publisher and the checks that every site shares
+- `scripts/`: what only this site has: its own checks (`site-checks.sh`), `llms.txt`, the thesis annex and the visit counter
 - `GUIA.md`: the author's guide to his page, in Spanish
 
 Read the matching rule before editing: `.agnostic-ai/rules/content-and-translations.md` for content and UI strings, `.agnostic-ai/rules/templates-and-styles.md` for templates and SCSS.
@@ -44,9 +47,9 @@ Spanish is served at `/`, English at `/en/`, Italian at `/it/`.
 
 - Posts are one Spanish `name.md`, never `.en.md` or `.it.md`. The fields of each section are in `.agnostic-ai/skills/new-content.md`.
 - Keep existing `aliases` in posts: they redirect retired `/en/` and `/it/` URLs.
-- Keep `source_issue` in posts: an edited issue finds its file through it, rewrites the text and the fields of the form, and keeps the rest (`aliases`, `youtube`, links).
+- Keep `source_issue` in posts: an edited issue finds its file through it, rewrites the text and the fields of the panel, and keeps the rest (`aliases`, `youtube`).
 - A post with `draft = true` was taken off the site by its author, who can publish it again. Do not delete it.
-- Posts are created and corrected through `.github/workflows/crear-contenido.yml`, from the author's page (`/admin/`) or from the issue forms. The page takes its fields from `.github/ISSUE_TEMPLATE/`. See "The author's page" in `README.md`.
+- The author creates and corrects posts in the panel (`/admin/`). It sends an issue, and `.github/workflows/publish.yml` turns it into a post. The fields of each kind are in `folio.json`: to change them, use the `add-kind` skill.
 - `/admin/` and its door `clave.md` are for the author alone: `private = true` leaves them without translations and without scripts of others.
 - Static pages (`_index`, `sobre-mi`, `contacto`, `legal`, `404`) and section `_index.md` files exist as `name.md`, `name.en.md` and `name.it.md`. Change all three in the same commit, translating by hand; a new static page needs all three.
 - EN/IT section pages list the Spanish posts, unsorted and unpaginated. Do not copy `sort_by` or `paginate_by` into them.
@@ -70,15 +73,15 @@ Templates:
 - Content embeds `gallery`, `media` and `youtube` (`{% <media align="left"> %}...{% </media> %}`). Wrap their output in `compact`: Markdown parses component output again.
 - `default(value=...)` does not replace `null`. Use `a or b` for optional page fields.
 - Read user-facing text from `config.extra.i18n`, never hardcode it.
-- Exception: `escribir.html` and `clave.html` are for the author alone. Their texts are in Spanish only, in the template and its scripts. `clave.html` does not extend `base.html`, because `main.js` would run twice.
-- The policy in `partials/head.html` runs only scripts of this site: no inline `<script>`, no `onclick`, nothing from another domain. Put code in `static/js/` and libraries in `static/js/vendor/`.
+- Exception: `admin.html` and `clave.html` are for the author alone, in Spanish only. They come from zola-folio. Their frame, `panel-base.html` and `partials/panel-head.html`, belongs to this site.
+- The policy in `partials/policy.html` runs only scripts of this site: no inline `<script>`, no `onclick`, nothing from another domain. Put code in `static/js/` and libraries in `static/js/vendor/`.
 - Links respect the current `lang` (ES `/`, EN `/en/`, IT `/it/`).
 - Load the site's own CSS and JS with `get_url(path=..., cachebust=true)`. Browsers keep a file for ten minutes, and a new page with an old script can break.
 - EN/IT listings read the Spanish section (`get_section` with `lang=config.default_language`); cards carry the post's `lang` attribute.
 
 Styles:
 
-- Everything lives in `sass/style.scss` . Add no inline styles.
+- Everything lives in `sass/style.scss`, apart from the panel: `sass/admin.scss`. Add no inline styles.
 - HTML is minified and navigation uses view transitions: avoid whitespace-dependent selectors, and check visual changes and page navigation under `zola serve`.
 - Fix the rule that wins the cascade, checking global selectors (`a:hover`, `*`) first. Do not layer overrides on top.
 

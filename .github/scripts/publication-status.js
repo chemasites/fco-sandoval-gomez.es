@@ -1,18 +1,15 @@
-const HOW_TO_EDIT = 'Edita este formulario (menú **···** arriba a la derecha, **Edit**) y guarda: se vuelve a intentar solo. No abras otro formulario.';
-
 // The author's page reads the mark, the reason in the first line of an `error` and the link of a `publicado`: `answer` in
-// static/js/escribir/texts.js.
+// static/js/admin/texts.js.
 const mark = state => `\n\n<!-- estado: ${state} -->`;
 
-function receivedStatus({ edited }) {
-  return (edited
-    ? 'Cambios recibidos. Actualizando la web, tarda unos 2 minutos. Te aviso aquí cuando esté.'
-    : 'Recibido. Publicando en la web, tarda unos 2 minutos. Te aviso aquí con el enlace.') + mark('recibido');
-}
+const TIME = 'Suele tardar cerca de un minuto.';
+const receivedStatus = ({ edited }) => `${edited ? 'Cambios recibidos. Actualizando la web.' : 'Recibido. Publicando en la web.'} ${TIME}${mark('recibido')}`;
+// Takes the place of the one before. A page from an older version still reads that it has arrived.
+const uploadingStatus = ({ edited }) => `${receivedStatus({ edited })}\n<!-- paso: subiendo -->`;
 
 function failureStatus({ formError, runUrl }) {
-  if (formError) return `No se ha publicado: ${formError}\n\n${HOW_TO_EDIT}${mark('error')}`;
-  return `No se ha publicado por un error al generar la web. Si usaste bloques \`{% ... %}\`, comprueba que cada uno está cerrado.\n\n${HOW_TO_EDIT}\n\n[Detalles técnicos](${runUrl})${mark('fallo')}`;
+  if (formError) return `No se ha publicado: ${formError}${mark('error')}`;
+  return `No se ha publicado por un error al generar la web.\n\n[Detalles técnicos](${runUrl})${mark('fallo')}`;
 }
 
 function publicationStatus({ deployed, withdrawn, pageUrl, runUrl }) {
@@ -26,7 +23,10 @@ function publicationStatus({ deployed, withdrawn, pageUrl, runUrl }) {
   };
   return {
     state: 'closed',
-    body: `Contenido publicado: [ver la página](${pageUrl}).\n\nPara cambiarlo, edita este formulario y guarda.\n\n[Detalles de la publicación](${runUrl})${mark('publicado')}`,
+    body: `Contenido publicado: [ver la página](${pageUrl}).\n\n[Detalles de la publicación](${runUrl})${mark('publicado')}`,
   };
 }
-module.exports = { publicationStatus, receivedStatus, failureStatus };
+// Nothing on the web changes, so there is no deploy to wait for.
+const storedStatus = ({ verb }) => (verb === 'delete' ? `Borrador borrado.${mark('borrado')}` : `Guardado como borrador. No sale en la web.${mark('guardado')}`);
+
+module.exports = { storedStatus, uploadingStatus, publicationStatus, receivedStatus, failureStatus };

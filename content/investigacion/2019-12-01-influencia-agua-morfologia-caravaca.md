@@ -6,8 +6,6 @@ aliases = ["/en/investigacion/influencia-agua-morfologia-caravaca/", "/it/invest
 [extra]
 category = "Capítulo de Libro"
 coauthors = "Javier Martí Talavera, Marcos Ruiz Álvarez, Víctor Ruiz Álvarez"
-[[extra.links]]
-name = "ResearchGate"
 url = "https://www.researchgate.net/publication/338843316_LA_INFLUENCIA_DEL_AGUA_EN_LA_MORFOLOGIA_URBANA_Y_ARQUITECTONICA_DE_CARAVACA_DE_LA_CRUZ_REGION_DE_MURCIA_SURESTE_DE_ESPANA"
 +++
 
