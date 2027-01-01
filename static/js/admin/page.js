@@ -8,7 +8,7 @@ import { openPhotos } from './photos.js';
 import { openSheet } from './sheet.js';
 import { openShelf } from './shelf.js';
 import { isOnWeb, progressOf, setProgress, stepsOf } from './progress.js';
-import { describe, isAsPublished, isLive, lifeOf, postOf, posts } from './states.js';
+import { describe, isAsPublished, isListed, isLive, lifeOf, postOf, posts } from './states.js';
 import { DOING, SLOW, answer, deletionBody, draftNeeds, issueBody, kindOf, missing, photosOf, readPost, titleOf, withdrawalBody, wrongNumber } from './texts.js';
 
 // GitHub takes 65,536 characters in an issue.
@@ -16,7 +16,7 @@ const LONGEST = 65000;
 // A list left open for longer than this may miss what another device did.
 const STALE = 10 * 60 * 1000;
 
-const { api, site: siteName, siteKey, drafts: draftsName, draftsKey, lookEvery, saveAfter, saveEvery, built } = page.dataset;
+const { api, site: siteName, siteKey, drafts: draftsName, draftsKey, lookEvery, saveAfter, saveEvery } = page.dataset;
 const site = connect({ api, repository: siteName, key: siteKey });
 // Without it, drafts are posts of the site that Zola leaves out.
 const drafts = draftsName && connect({ api, repository: draftsName, key: draftsKey });
@@ -328,8 +328,8 @@ notice('Cargando…');
 const problem = await desk.load();
 notice(!problem ? '' : problem.status ? `Lo que escribas solo se guardará en este dispositivo. ${SUPPORT}` : 'No hay conexión. Solo ves lo guardado en este dispositivo.');
 for (const [id, { text }] of desk.entries) {
-    // This page was made after the text was sent, and its list has the post: the draft is no longer needed.
-    if (isAsPublished(text) && text.result && built >= text.sent.at && postOf(text)?.issue === text.issue) desk.remove(id).then(drawList, () => {});
+    // The list has the post as he wrote it: the draft is no longer needed.
+    if (isAsPublished(text) && text.result && isListed(text)) desk.remove(id).then(drawList, () => {});
     else if (text.result?.isUnseen) lookAgain(id);
     else watch(id);
 }
