@@ -3,10 +3,10 @@
     const KINDS = { 'nuevo-articulo': 'articulo', 'nuevo-trabajo': 'trabajo', 'nueva-investigacion': 'investigacion', 'nueva-publicacion': 'publicacion' };
     const carry = key => {
         const now = key.replace('escribir:', 'admin:');
-        const { text } = JSON.parse(localStorage.getItem(key));
+        const { text, ...rest } = JSON.parse(localStorage.getItem(key));
         const { link_url: url, ...fields } = text.fields;
         const carried = { ...text, kind: KINDS[text.kind], fields: { ...fields, ...(url !== undefined && { url }) } };
-        if (!localStorage.getItem(now)) localStorage.setItem(now, JSON.stringify({ text: carried }));
+        if (!localStorage.getItem(now)) localStorage.setItem(now, JSON.stringify({ ...rest, text: carried }));
         localStorage.removeItem(key);
     };
     let keys = [];

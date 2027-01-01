@@ -11,7 +11,7 @@
 # 4. Guarda el archivo (normalmente no hace falta contenido adicional)
 #
 # CAMPOS OBLIGATORIOS: title, description, date, category, year
-# CAMPOS OPCIONALES: original_title, coauthors, links, youtube
+# CAMPOS OPCIONALES: original_title, coauthors, url, youtube
 # IMPORTANTE: Borra la linea "draft = true" cuando quieras publicar
 # =============================================================================
 
@@ -42,17 +42,9 @@ category = "Artículo"
 # Si no hay coautores, borra o comenta esta linea con #
 # coauthors = "Nombre Apellido, Nombre Apellido"
 
-# OPCIONAL: Enlaces a la publicacion
-# Puedes anadir varios enlaces repitiendo el bloque [[extra.links]]
-# Si no tienes enlaces, borra estas lineas
-[[extra.links]]
-name = "ResearchGate"
+# OPCIONAL: Enlace a la publicacion, por ejemplo en ResearchGate
+# Si no lo tienes, borra esta linea
 url = "https://www.researchgate.net/publication/TU-ENLACE"
-
-# Para anadir mas enlaces, copia el bloque de arriba:
-# [[extra.links]]
-# name = "Otro enlace"
-# url = "https://..."
 
 # OPCIONAL: Video de YouTube (solo el ID del video)
 # Ejemplo: para https://www.youtube.com/watch?v=abc123 usar "abc123"

@@ -48,7 +48,11 @@ async function checkLock(origin, context) {
   for (const kind of Object.keys(KINDS)) await page.locator('.desk-open', { hasText: `De antes, ${kind}` }).waitFor();
   const kept = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(key => /^(escribir|admin):/.test(key)).map(key => [key, localStorage.getItem(key)])));
   assert.deepEqual(Object.keys(kept).filter(key => key.startsWith('escribir:')), ['escribir:broken'], 'what cannot be read stays');
-  for (const [old, kind] of Object.entries(KINDS)) assert.equal(JSON.parse(kept[`admin:old-${old}`]).text.kind, kind);
+  for (const [old, kind] of Object.entries(KINDS)) {
+    const { text, sha } = JSON.parse(kept[`admin:old-${old}`]);
+    assert.equal(text.kind, kind);
+    assert.equal(sha, 'abc', 'without its version it would look like a change of another device');
+  }
   await page.goto(origin + '/admin/#old-nueva-investigacion');
   await page.reload();
   assert.equal(await page.locator('.desk-sheet [data-field="url"]:visible').inputValue(), 'https://example.org/1');
