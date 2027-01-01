@@ -4,7 +4,7 @@ const path = require('path');
 const { publishIssue, FormError } = require('./publish-issue');
 
 const ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
-const PHOTO = `https://github.com/casa/privado/raw/borradores/fotos/${ID}.jpg`;
+const PHOTO = `https://github.com/casa/web.es-drafts/raw/borradores/fotos/${ID}.jpg`;
 const body = (content, file = 'nuevo') => `<!-- archivo: ${file} enviado: 2026-12-31T23:30:00Z -->\n\n### Título\n\nLa casa 2026-05-10\n\n### Descripción\n\nUna casa.\n\n### Fecha\n\n_No response_\n\n### Categoría\n\nPatrimonio\n\n### Imagen destacada\n\n![](${PHOTO})\n\n### Contenido\n\n${content}`;
 const issue = (text, more) => ({ number: 7, state: 'open', created_at: '2026-12-31T23:30:00Z', labels: [{ name: 'nuevo-articulo' }], body: text, ...more });
 
@@ -30,10 +30,10 @@ it('publishes a text of the page with its private photos copied into the site', 
   expect(post()).toContain('\ndate = 2027-01-01\n');
   expect(post()).toContain(`![El patio](/images/articulos/2027-01-01-la-casa-2026-05-10/${ID}.jpg)`);
   expect(post()).toContain(`image = "images/articulos/2027-01-01-la-casa-2026-05-10/${ID}.jpg"`);
-  expect(post()).not.toContain('privado');
+  expect(post()).not.toContain('es-drafts');
   expect(options.fetch).toHaveBeenCalledTimes(1);
   expect(options.fetch.mock.calls[0]).toEqual([
-    `https://api.github.com/repos/casa/privado/contents/fotos/${ID}.jpg?ref=borradores`,
+    `https://api.github.com/repos/casa/web.es-drafts/contents/fotos/${ID}.jpg?ref=borradores`,
     expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer llave' }) }),
   ]);
 });

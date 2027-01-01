@@ -45,8 +45,8 @@ npm ci --prefix .github/scripts
 node .github/scripts/author-demo.cjs   # http://localhost:1112/admin/
 ```
 
-- Drafts are saved as he types, in the branch `borradores` of the private repository
-  `Chemaclass/fco-sandoval-gomez-anexo`.
+- Drafts are saved as he types, in the private repository
+  `chemasites/fco-sandoval-gomez.es-drafts`, with the photos he adds.
 - Publishing creates or edits an issue here, with the same text as GitHub's form.
   `crear-contenido.yml` turns it into a post, copies its photos and deploys. The
   fields come from `.github/ISSUE_TEMPLATE/`.
@@ -60,12 +60,11 @@ leaves the page out and deploys the rest.
 | Secret | What it is |
 | --- | --- |
 | `AUTHOR_PASSWORD` | Five random words, or 16 characters or more: anyone can download the encrypted page and try passwords on it. |
-| `AUTHOR_DRAFTS_TOKEN` | Fine-grained token with access to the annex repository only. Permission: Contents, read and write. |
+| `AUTHOR_DRAFTS_TOKEN` | Fine-grained token with access to the drafts repository only. Permission: Contents, read and write. |
 | `AUTHOR_ISSUES_TOKEN` | Fine-grained token with access to this repository only. Permission: Issues, read and write. |
 
 With the password, someone can publish posts and read the drafts. They cannot change
-the code or the thesis annex: a rule in the annex repository closes its `main` to
-direct pushes. Keep that rule.
+the code or the thesis annex: no token of the page opens the annex repository.
 
 What he publishes is text, never a program. `onlyText` in `content-creator.js` admits
 three pieces of Zola and plain HTML, and refuses the rest. The policy in `head.html`
@@ -90,8 +89,8 @@ If someone else had the password, or a device that remembered it is lost, delete
 tokens in GitHub first. They may have been copied, and a new password does not stop
 them. Then make new tokens and change the password.
 
-The tokens expire on 31 December 2027, and GitHub sends an email before. Without new
-ones, the author cannot save and deploys fail.
+The tokens expire after a year, and GitHub sends an email before. Without new ones, the
+author cannot save or publish.
 
 Steps for each case:
 [rotate-author-access](.agnostic-ai/skills/rotate-author-access.md).
@@ -101,8 +100,10 @@ Steps for each case:
 `/anexo-tesis/` is a page-turning book, linked from a QR code printed in the
 thesis. Its files live in the private repository
 `Chemaclass/fco-sandoval-gomez-anexo`, never in this one: it is public, and
-search engines read GitHub. The deploy adds them with `AUTHOR_DRAFTS_TOKEN`, so
-it fails if that token expires (see "The author's page"). Without the files, as in
+search engines read GitHub. The deploy adds them with the secret
+`THESIS_ANNEX_TOKEN`, a fine-grained token that can only read that repository, so it
+fails if that token expires. `author-access.js` makes and checks it like the ones of
+the author's page. Without the files, as in
 a fresh clone, the page shows a notice.
 
 To see the book locally, or to prepare a new version of the PDF:

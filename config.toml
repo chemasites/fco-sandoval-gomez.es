@@ -49,7 +49,7 @@ build_search_index = false
 [extra]
 repository = "chemasites/fco-sandoval-gomez.es"
 # Private repository and branch: the texts and photos of the author's page until they are published.
-drafts_repository = "Chemaclass/fco-sandoval-gomez-anexo#borradores"
+drafts_repository = "chemasites/fco-sandoval-gomez.es-drafts#main"
 author = "Francisco Sandoval Gómez"
 email = "frc.sandoval@gmail.com"
 cronitor_client_key = "299c6b61f66b9f19704ce7808a379e72"

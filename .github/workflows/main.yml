@@ -48,7 +48,7 @@ jobs:
       - name: Add the thesis annex
         uses: ./.github/actions/thesis-annex
         with:
-          token: ${{ secrets.AUTHOR_DRAFTS_TOKEN }}
+          token: ${{ secrets.THESIS_ANNEX_TOKEN }}
 
       - name: Install Zola
         uses: taiki-e/install-action@v2

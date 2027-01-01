@@ -119,7 +119,7 @@ runChecks(async () => {
         ['Primer párrafo.', 'El patio, con negrita y {{ llaves }}.', 'Este texto va al lado de la foto.']);
       for (const photo of await reader.locator('.article-hero img, .article-body .media-left img').all()) await photo.evaluate(image => image.decode());
       assert.equal(await reader.locator('.article-hero img').count(), 1, 'the first photo is the cover');
-      assert.equal((await reader.content()).includes('fco-sandoval-gomez-anexo'), false, 'nothing names the private repository');
+      assert.equal((await reader.content()).includes('fco-sandoval-gomez.es-drafts'), false, 'nothing names the private repository');
       await reader.context().close();
       await visit(desktop);
       await desktop.locator('.desk-web').getByText('La casa de los Góngora').waitFor();
@@ -314,7 +314,7 @@ runChecks(async () => {
     await check('says when a photo never arrived, and does not publish without it', async () => {
       const [name, file] = [...github.kept].find(([, { bytes }]) => bytes.includes('El que quiere'));
       const text = JSON.parse(file.bytes);
-      const lost = `https://github.com/${demo.drafts}/raw/borradores/fotos/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.jpg`;
+      const lost = `https://github.com/${demo.drafts}/raw/main/fotos/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.jpg`;
       Object.assign(text.fields, { description: 'Algo.', category: 'Patrimonio', image: lost, content: `Texto.\n\n![](${lost})` });
       github.kept.set(name, { sha: 'other', bytes: Buffer.from(JSON.stringify(text)) });
       await visit(desktop, `#${text.id}`);

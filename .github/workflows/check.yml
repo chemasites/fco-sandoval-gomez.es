@@ -24,7 +24,7 @@ jobs:
       - uses: ./.github/actions/thesis-annex
         if: matrix.annex
         with:
-          token: ${{ secrets.AUTHOR_DRAFTS_TOKEN }}
+          token: ${{ secrets.THESIS_ANNEX_TOKEN }}
       - uses: taiki-e/install-action@v2
         with:
           tool: zola@0.23.6

@@ -59,23 +59,27 @@ it('says which deploy failed', async () => {
 
 describe('a token', () => {
   // `may`: the addresses where it can write. An empty write answers 422 there, and 403 anywhere else.
-  const github = ({ sees = [], may = [], status = 200 }) => async (url, { method }) => ({
-    status: method === 'GET' ? status : may.some(place => url.includes(place)) ? 422 : 403,
+  const github = ({ sees = [], may = [], reads = [], status = 200 }) => async (url, { method }) => ({
+    status: method === 'GET' ? (url.includes('/user/repos') || reads.some(place => url.includes(place)) ? status : 404) : may.some(place => url.includes(place)) ? 422 : 403,
     headers: new Headers({ 'github-authentication-token-expiration': '2027-12-31 23:00:00 UTC' }),
     json: async () => sees.map(name => ({ full_name: name })),
   });
   const annex = 'Chemaclass/fco-sandoval-gomez-anexo';
+  const desk = 'chemasites/fco-sandoval-gomez.es-drafts';
   const site = 'chemasites/fco-sandoval-gomez.es';
 
   it('is accepted when it can do its job and nothing else', async () => {
-    expect(await problems('drafts', 'x', github({ sees: [annex], may: [`${annex}/contents`] }))).toEqual([]);
+    expect(await problems('drafts', 'x', github({ sees: [desk], may: [`${desk}/contents`] }))).toEqual([]);
+    expect(await problems('annex', 'x', github({ sees: [annex], reads: [`${annex}/contents`] }))).toEqual([]);
     expect(await problems('issues', 'x', github({ may: [`${site}/issues`] }))).toEqual([]);
   });
 
   it.each([
-    ['drafts', { sees: [annex, 'Chemaclass/otro'], may: [`${annex}/contents`] }, 'Chemaclass/otro'],
-    ['drafts', { sees: [annex] }, 'cannot write'],
-    ['drafts', { sees: [annex], may: [`${annex}/contents`, `${site}/issues`] }, 'more than it should'],
+    ['drafts', { sees: [desk, annex], may: [`${desk}/contents`] }, annex],
+    ['drafts', { sees: [desk] }, 'cannot write'],
+    ['drafts', { sees: [desk], may: [`${desk}/contents`, `${site}/issues`] }, 'more than it should'],
+    ['annex', { sees: [annex] }, 'cannot read'],
+    ['annex', { sees: [annex], reads: [`${annex}/contents`], may: [`${annex}/contents`] }, 'more than it should'],
     ['issues', { may: [`${site}/issues`, `${site}/contents`] }, 'more than it should'],
     ['issues', { sees: [annex], may: [`${site}/issues`] }, annex],
     ['issues', { status: 401 }, 'does not accept'],
@@ -85,7 +89,9 @@ describe('a token', () => {
 
   it('is asked for with a link that fills in what matters', () => {
     const drafts = new URL(link('drafts')).searchParams;
-    expect([drafts.get('target_name'), drafts.get('contents'), drafts.get('issues'), drafts.get('expires_in')]).toEqual(['Chemaclass', 'write', null, '365']);
+    expect([drafts.get('target_name'), drafts.get('contents'), drafts.get('issues'), drafts.get('expires_in')]).toEqual(['chemasites', 'write', null, '365']);
+    const book = new URL(link('annex')).searchParams;
+    expect([book.get('target_name'), book.get('contents'), book.get('issues')]).toEqual(['Chemaclass', 'read', null]);
     const issues = new URL(link('issues')).searchParams;
     expect([issues.get('target_name'), issues.get('contents'), issues.get('issues')]).toEqual(['chemasites', null, 'write']);
   });

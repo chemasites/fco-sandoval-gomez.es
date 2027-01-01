@@ -1,6 +1,6 @@
-// Changes what opens the author's page, its password and its two GitHub tokens, publishes it again and checks it. None of
-// them is ever printed. For a Mac with `gh`. When to use what: .agnostic-ai/skills/rotate-author-access.md
-// Usage: node author-access.js password [custom] | links | token drafts | token issues | deploy
+// Changes the password of the author's page, its two GitHub tokens and the one that reads the thesis annex, publishes the
+// site again and checks it. None of them is ever printed. For a Mac with `gh`. When to use what: .agnostic-ai/skills/rotate-author-access.md
+// Usage: node author-access.js password [custom] | links | token drafts | token issues | token annex | deploy
 const { execFileSync } = require('child_process');
 const { randomInt } = require('crypto');
 const fs = require('fs');
@@ -12,18 +12,20 @@ const config = fs.readFileSync(path.join(project, 'config.toml'), 'utf8');
 const setting = name => new RegExp(`^${name} = "(.+)"$`, 'm').exec(config)[1];
 const SITE = setting('repository');
 const [DRAFTS] = setting('drafts_repository').split('#');
+const ANNEX = /repository: (.+)/.exec(fs.readFileSync(path.join(project, '.github/actions/thesis-annex/action.yml'), 'utf8'))[1];
 const PAGE = `${setting('base_url')}/admin/`;
 
 // Anyone can download the sealed page and try passwords on it.
 const SHORTEST = 16;
 
-// `may` and `mayNot` are empty writes. They change nothing: GitHub answers 422 to a token that can write there.
+// Writes are empty. They change nothing: GitHub answers 422 to a token that can write there, and 200 to one that can read.
 const TOKENS = {
   drafts: {
     secret: 'AUTHOR_DRAFTS_TOKEN',
     name: 'Borradores de Paco',
     repository: DRAFTS,
     permission: 'contents',
+    access: 'write',
     sees: [DRAFTS],
     may: ['PUT', `/repos/${DRAFTS}/contents/textos/nada.json`],
     mayNot: ['POST', `/repos/${SITE}/issues`],
@@ -33,9 +35,20 @@ const TOKENS = {
     name: 'Publicar en la web de Paco',
     repository: SITE,
     permission: 'issues',
+    access: 'write',
     sees: [],
     may: ['POST', `/repos/${SITE}/issues`],
     mayNot: ['PUT', `/repos/${SITE}/contents/nada.txt`],
+  },
+  annex: {
+    secret: 'THESIS_ANNEX_TOKEN',
+    name: 'Anexo de la tesis de Paco',
+    repository: ANNEX,
+    permission: 'contents',
+    access: 'read',
+    sees: [ANNEX],
+    may: ['GET', `/repos/${ANNEX}/contents/data/anexo-tesis.json`],
+    mayNot: ['PUT', `/repos/${ANNEX}/contents/nada.txt`],
   },
 };
 
@@ -71,21 +84,21 @@ async function changePassword(password, tools) {
 }
 
 const link = kind => {
-  const { name, repository, permission } = TOKENS[kind];
+  const { name, repository, permission, access } = TOKENS[kind];
   const today = new Date().toISOString().slice(0, 10);
-  return `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `${name} ${today}`, target_name: repository.split('/')[0], expires_in: '365', [permission]: 'write' })}`;
+  return `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: `${name} ${today}`, target_name: repository.split('/')[0], expires_in: '365', [permission]: access })}`;
 };
 
 // What is wrong with a token, if anything. It must do its job and nothing else.
 async function problems(kind, token, ask = fetch) {
-  const { repository, sees, may, mayNot } = TOKENS[kind];
+  const { repository, access, sees, may, mayNot } = TOKENS[kind];
   const answer = ([method, address]) => ask(`https://api.github.com${address}`, { method, headers: { Authorization: `Bearer ${token}` }, body: method === 'GET' ? undefined : '{}' });
   const listed = await answer(['GET', '/user/repos?visibility=private&per_page=100']);
   if (listed.status !== 200) return ['GitHub does not accept it.'];
   const seen = (await listed.json()).map(({ full_name: name }) => name);
   const wrong = [];
   if (String(seen) !== String(sees)) wrong.push(`It sees these private repositories: ${seen.join(', ') || 'none'}. It should see: ${sees.join(', ') || 'none'}.`);
-  if ((await answer(may)).status !== 422) wrong.push(`It cannot write in ${repository}.`);
+  if ((await answer(may)).status !== (access === 'read' ? 200 : 422)) wrong.push(`It cannot ${access} in ${repository}.`);
   if ((await answer(mayNot)).status === 422) wrong.push('It can do more than it should.');
   return wrong;
 }
@@ -132,7 +145,7 @@ const commands = {
     for (const kind of Object.keys(TOKENS)) console.log(`${kind}, only for ${TOKENS[kind].repository}:\n${link(kind)}\n`);
   },
   async token(kind) {
-    if (!TOKENS[kind]) throw new Error('Say which one: `token drafts` or `token issues`.');
+    if (!TOKENS[kind]) throw new Error('Say which one: `token drafts`, `token issues` or `token annex`.');
     const token = paste();
     if (!/^github_pat_\w{60,}$/.test(token)) throw new Error('There is no GitHub token in the clipboard. Copy it and run this again.');
     const wrong = await problems(kind, token);
@@ -143,7 +156,7 @@ const commands = {
   },
   async deploy() {
     await deploy(tools);
-    if (!/data-sealed/.test(await tools.read(PAGE))) throw new Error('The page is not on the web: one of the three secrets is missing.');
+    if (!/data-sealed/.test(await tools.read(PAGE))) throw new Error('The page is not on the web: one of its three secrets is missing.');
     console.log('Done: the page is on the web with what is stored now.');
   },
 };
@@ -151,7 +164,7 @@ const commands = {
 if (require.main === module) {
   const [name, option] = process.argv.slice(2);
   if (!Object.hasOwn(commands, name ?? '')) {
-    console.error('Usage: node author-access.js password [custom] | links | token drafts | token issues | deploy');
+    console.error('Usage: node author-access.js password [custom] | links | token drafts | token issues | token annex | deploy');
     process.exit(64);
   }
   Promise.resolve().then(() => commands[name](option)).catch(error => {

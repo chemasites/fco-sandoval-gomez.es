@@ -15,7 +15,7 @@ runs:
         token: ${{ inputs.token }}
         persist-credentials: false
         path: .annex
-    # Only these: the author's page can write in that repository.
+    # Only these: the repository has files of its own.
     - run: |
         mkdir -p data static
         cp .annex/data/anexo-tesis.json data/

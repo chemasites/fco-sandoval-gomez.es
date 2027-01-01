@@ -2,7 +2,7 @@ const path = require('path');
 const { FormError } = require('./content-creator');
 
 // Photos come from GitHub's form, or from the private repository of the author's page.
-const ASSET_URL = /https:\/\/github\.com\/(?:user-attachments\/assets|(?<drafts>[\w-]+\/[\w-]+)\/raw\/(?<branch>[\w-]+)\/fotos)\/(?<id>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\.jpg)?/g;
+const ASSET_URL = /https:\/\/github\.com\/(?:user-attachments\/assets|(?<drafts>[\w-]+\/[\w-][\w.-]*)\/raw\/(?<branch>[\w-]+)\/fotos)\/(?<id>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\.jpg)?/g;
 const ASSET_FILE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/;
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const MAX_WIDTH = 1600;
