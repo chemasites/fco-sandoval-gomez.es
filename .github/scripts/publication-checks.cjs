@@ -1,6 +1,7 @@
 // What he sees from the press of "Publicar" until readers have it: each step, a web that is slow to change, and a deploy that
 // fails. Apart from author-checks.cjs, so they run at once.
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { startDemo } = require('./author-demo.cjs');
 const { closeBrowser, openBrowser, runChecks } = require('./browser-tools.cjs');
@@ -77,11 +78,14 @@ runChecks(async () => {
       assert.equal((await desktop.request.get(`${origin}/prensa/paso-a-paso/`)).status(), 200);
       assert.equal(await desktop.evaluate(() => document.activeElement.textContent), 'Ver en la web');
       assert.equal(await desktop.locator('.desk-message .desk-check').count(), 1);
+      assert.equal(await desktop.locator('.desk-discard').isVisible(), false, 'nothing is left to discard');
       await picture(desktop, 'steps-end');
 
       // Later than usual in every way: it says so, lets him go on, and ends well.
       await desktop.evaluate(() => Object.assign(/** @type {HTMLElement} */ (document.querySelector('.desk')).dataset, { usual: 0, seenWithin: 0 }));
       await desktop.fill('.desk-excerpt', 'Una entrevista corregida.');
+      assert.equal(await desktop.locator('.desk-discard').textContent(), 'Descartar cambios');
+      assert.equal(await desktop.locator('.desk-discard').isVisible(), true, 'now there is something');
       await desktop.locator('.desk-publish').click();
       await says(desktop, 'Publicando los cambios…');
       await says(desktop, 'Tarda un poco más de lo habitual');
@@ -89,6 +93,7 @@ runChecks(async () => {
       await says(desktop, 'la web aún enseña la versión anterior');
       assert.equal(await desktop.locator('.desk-publish').isEnabled(), true);
       await says(desktop, 'Cambios publicados. Ya se pueden ver en la web.');
+      assert.equal(await desktop.locator('.desk-discard').isVisible(), false, 'nothing is left to discard');
       assert.equal(await title.evaluate(field => field === document.activeElement), true, 'he was writing');
       assert.match(await (await desktop.request.get(`${origin}/prensa/`)).text(), /Una entrevista corregida/);
 
@@ -194,6 +199,21 @@ runChecks(async () => {
       await says(desktop, 'Ya no está en la web.');
       for (let left = 50; left && isUnseen(); left -= 1) await desktop.waitForTimeout(100);
       assert.equal(isUnseen(), undefined);
+    });
+
+    await check('a copy whose post is gone from the site can still be thrown away', async () => {
+      await newCard(desktop, 'Borrada a mano', 'Una entrevista.');
+      await desktop.locator('.desk-publish').click();
+      await says(desktop, 'Publicado.');
+      await saved(desktop);
+      const id = await desktop.evaluate(() => location.hash);
+      const folder = path.join(demo.work, 'content/prensa');
+      fs.rmSync(path.join(folder, fs.readdirSync(folder).find(name => name.includes('borrada-a-mano'))));
+      await demo.rebuild();
+      await visit(desktop, id);
+      await confirm(desktop, '.desk-discard', 'Sí, borrar');
+      await desktop.locator('.desk-home').waitFor();
+      assert.equal(await desktop.locator('.desk-open', { hasText: 'Borrada a mano' }).count(), 0);
     });
 
     await check('leaves no old page in the browser', async () => {

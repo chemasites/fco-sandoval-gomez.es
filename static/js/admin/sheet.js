@@ -5,7 +5,7 @@ import { KINDS, SUPPORT } from './kinds.js';
 import './pickers.js';
 import { progressOf, stepsOf } from './progress.js';
 import { titleOf } from './texts.js';
-import { STATES, describe, isLive, isWaiting, lifeOf, postOf } from './states.js';
+import { STATES, describe, isLeaving, isLive, isWaiting, lifeOf, postOf } from './states.js';
 
 const nameOf = ({ called, label }) => called ?? `el ${label.toLowerCase()}`;
 const PICKERS = { choice: 'desk-choice', date: 'desk-date', time: 'desk-time' };
@@ -118,7 +118,7 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         withdraw.hidden = !isOnSite || isWaiting(state);
         if (asking !== withdraw) withdraw.textContent = 'Quitar de la web';
         const discard = find('.desk-discard');
-        discard.hidden = !desk.entries.has(open.id) || isWaiting(state);
+        discard.hidden = !desk.entries.has(open.id) || isWaiting(state) || isLeaving(open);
         if (asking !== discard) discard.textContent = isOnSite ? 'Descartar cambios' : 'Borrar borrador';
         const link = open.result?.link ?? postOf(open)?.url;
         find('.desk-live').hidden = !link || !isOnSite;

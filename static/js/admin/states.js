@@ -47,6 +47,10 @@ export function lifeOf(text) {
 export const isWaiting = state => ['publishing', 'updating', 'withdrawing', 'storing', 'deleting'].includes(state);
 // What he sees is what the site has or is about to have: he has typed nothing since he published it.
 export const isAsPublished = text => text.sent?.action === 'publish' && text.changed === text.sent.changed && ['published', 'updated', 'late', 'unseen'].includes(lifeOf(text));
+// The list of this page has the post. One made before he sent the text cannot have it yet.
+export const isListed = text => page.dataset.built >= text.sent.at && postOf(text)?.issue === text.issue;
+// His copy goes away by itself, now or when he opens a newer page. One whose post is gone from the site would stay for ever.
+export const isLeaving = text => ['published', 'updated'].includes(lifeOf(text)) && (page.dataset.built < text.sent.at || isListed(text));
 export function describe(text, place) {
     const state = lifeOf(text);
     if (place === 'note' && isWaiting(state) && Date.now() - Date.parse(text.sent.at) > Number(page.dataset.usual)) return LONGER;
