@@ -65,6 +65,7 @@ runChecks(async () => {
     await phone.openDraft();
     assert.equal(await overflows(phone.page), false);
     assert.equal(await phone.page.locator('.desk-store').isDisabled(), true, 'there is nothing new to save');
+    assert.equal(await phone.page.locator('.desk-saved').textContent(), '', 'it does not say twice that it is saved');
     await phone.page.locator('.desk-publish').click();
     await phone.says('Para publicar falta el acceso');
     await pick(phone.field('access'), 'Público');

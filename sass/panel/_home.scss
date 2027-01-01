@@ -1,0 +1,294 @@
+// The list: what he can create, his drafts, and what is on the web.
+
+.desk {
+    padding-bottom: 5rem;
+
+    .is-out {
+        display: none;
+    }
+
+    .desk-home h2 {
+        margin: 3.5rem 0 1rem;
+        font-size: 1.75rem;
+    }
+
+    summary:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 3px;
+    }
+
+    label.desk-pick {
+        @extend %desk-button;
+
+        &:focus-within {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 2px;
+        }
+
+        input {
+            @include visually-hidden;
+        }
+    }
+}
+
+.desk-top {
+    padding-bottom: 0;
+}
+
+// The drafts must show without scrolling on a phone.
+.desk-new {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1.25rem;
+    margin-top: 1.75rem;
+
+    @include wide {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: 0 2rem;
+        margin-top: 2.5rem;
+    }
+
+    a {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.8rem 1.6rem 0.8rem 0;
+        border-top: 1px solid var(--color-primary);
+
+        @include wide {
+            padding: 1rem 2.25rem 1.25rem 0;
+        }
+
+        &::after {
+            content: '+';
+            position: absolute;
+            top: 0.7rem;
+            right: 0.25rem;
+            font-family: var(--font-title, Georgia, serif);
+            font-size: 1.75rem;
+            font-weight: 300;
+            line-height: 1;
+            color: var(--color-accent);
+        }
+
+        &:hover strong {
+            color: var(--color-accent);
+        }
+    }
+
+    strong {
+        font-family: var(--font-title, Georgia, serif);
+        font-size: 1.1875rem;
+        font-weight: 400;
+        line-height: 1.2;
+
+        @include wide {
+            font-size: 1.5rem;
+        }
+    }
+
+    span {
+        display: none;
+        font-size: 0.9375rem;
+        color: var(--color-text-light);
+
+        @include wide {
+            display: block;
+        }
+    }
+}
+
+.desk-notice {
+    margin: 1.5rem 0 0;
+    color: var(--color-text-light);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.desk-empty {
+    color: var(--color-text-light);
+}
+
+.desk-list {
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 1.25rem;
+        min-height: 4rem;
+        padding: 0.75rem 0;
+        border-top: 1px solid var(--color-border);
+
+        &:last-child {
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        @include wide {
+            flex-wrap: nowrap;
+        }
+    }
+
+    img {
+        flex: none;
+        width: 5.5rem;
+        aspect-ratio: 3 / 2;
+        object-fit: cover;
+    }
+
+    h3 {
+        margin: 0;
+        font-size: 1.25rem;
+        line-height: 1.3;
+    }
+
+    p {
+        margin: 0.2rem 0 0;
+        font-size: 0.9375rem;
+        color: var(--color-text-light);
+    }
+
+    li > a {
+        @extend %desk-plain-button;
+        justify-content: center;
+        min-width: 44px;
+    }
+
+    // A draft opens from any place of its row. "Ver" stays above.
+    &.desk-open {
+        li,
+        li > a {
+            position: relative;
+        }
+
+        h3 a::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+
+        li > a {
+            z-index: 1;
+        }
+    }
+
+    &.desk-open li > a[aria-hidden] {
+        display: none;
+
+        @include wide {
+            display: inline-flex;
+        }
+    }
+
+    [data-state='waiting'] p::before {
+        content: '';
+        display: inline-block;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-right: 0.5rem;
+        background: var(--color-accent);
+        animation: desk-pulse 1.6s ease-in-out infinite alternate;
+    }
+
+    [data-state='failed'] p {
+        font-weight: 500;
+        color: var(--color-text);
+    }
+}
+
+@keyframes desk-pulse {
+    from { opacity: 0.25; }
+    to { opacity: 1; }
+}
+
+.desk-row {
+    flex: 1;
+    min-width: 0;
+
+    .desk-web & {
+        flex-basis: 100%;
+    }
+
+    .desk-web .desk-thumb + & {
+        flex-basis: calc(100% - 7rem);
+    }
+
+    .desk-web &,
+    .desk-web .desk-thumb + & {
+        @include wide {
+            flex-basis: 0%;
+        }
+    }
+}
+
+.desk-find {
+    display: grid;
+    max-width: 26rem;
+    margin-bottom: 1.5rem;
+
+    label {
+        @extend %panel-label;
+        color: var(--color-text-light);
+    }
+
+    input {
+        @extend %desk-written;
+        min-height: 44px;
+        padding: 0.5rem 0;
+        border-bottom-style: solid;
+        appearance: none;
+
+        &::-webkit-search-decoration {
+            appearance: none;
+        }
+
+        &::-webkit-search-cancel-button {
+            width: 1rem;
+            height: 1rem;
+            background:
+                linear-gradient(45deg, transparent 46%, var(--color-text) 46% 54%, transparent 54%),
+                linear-gradient(-45deg, transparent 46%, var(--color-text) 46% 54%, transparent 54%);
+            appearance: none;
+            cursor: pointer;
+        }
+    }
+}
+
+.desk-found {
+    @extend %panel-mono;
+    min-height: 1.5rem;
+    margin: 0.5rem 0 0;
+    color: var(--color-text-light);
+}
+
+.desk-web summary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1rem 0;
+    font-family: var(--font-title, Georgia, serif);
+    font-size: 1.375rem;
+    border-top: 1px solid var(--color-border);
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &::after {
+        @include chevron;
+        margin: 0 0.35rem 0 auto;
+        color: var(--color-text-light);
+    }
+
+    span {
+        @extend %panel-mono;
+        color: var(--color-text-light);
+    }
+}
+
+.desk-web [open] > summary::after {
+    transform: translateY(25%) rotate(225deg);
+}

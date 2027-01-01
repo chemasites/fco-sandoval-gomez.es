@@ -8,7 +8,9 @@ const PLACED = ['title', 'description', 'date', 'image', 'content'];
 
 function check(root) {
   const wrong = [];
-  if (configFile(root) && needsDrafts(loadFolio(root).kinds) && !/^drafts_repository = "/m.test(readConfig(root))) wrong.push('A kind has photos or a text, so the site needs drafts_repository, a private repository: author-access.js prepare');
+  if (configFile(root) && needsDrafts(loadFolio(root).kinds) && !/^drafts_repository = "/m.test(readConfig(root))) {
+    wrong.push('A kind has photos or a text, so the site needs drafts_repository, a private repository: author-access.js prepare');
+  }
   const templates = path.join(root, 'templates');
   const showing = isAdopted(root)
     ? fs.readdirSync(templates, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.html') && !/^(admin|clave|components\/(compact|gallery|images|media|youtube))\.html$/.test(name))
@@ -16,7 +18,11 @@ function check(root) {
   const shown = showing.map(name => path.join(templates, name)).filter(fs.existsSync).map(name => fs.readFileSync(name, 'utf8')).join('\n');
   for (const [kind, { section, fields }] of Object.entries(loadFolio(root).kinds)) {
     const folder = path.join(root, 'content', section);
-    if (shown) for (const { id } of fields) if (!PLACED.includes(id) && !new RegExp(`extra\\.${id}\\b`).test(shown)) wrong.push(`${kind}: the client fills in ${id}, and no reader sees it: show extra.${id} in ${isAdopted(root) ? 'a template' : 'templates/page.html or components/cards.html'}`);
+    const place = isAdopted(root) ? 'a template' : 'templates/page.html or components/cards.html';
+    for (const { id } of shown ? fields : []) {
+      if (PLACED.includes(id) || new RegExp(`extra\\.${id}\\b`).test(shown)) continue;
+      wrong.push(`${kind}: the client fills in ${id}, and no reader sees it: show extra.${id} in ${place}`);
+    }
     if (!fs.existsSync(path.join(folder, '_index.md'))) {
       wrong.push(`${kind}: content/${section}/_index.md is missing`);
       continue;

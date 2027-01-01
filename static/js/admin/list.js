@@ -1,7 +1,7 @@
 // His drafts and the posts of the site, as two lists.
 import { all, checkMark, element, find, fresh } from './dom.js';
 import { KINDS } from './kinds.js';
-import { stepsOf } from './progress.js';
+import { sayStep, stepsOf } from './progress.js';
 import { STATES, describe, isSame, isWaiting, lifeOf, posts } from './states.js';
 import { photosOf, titleOf } from './texts.js';
 
@@ -20,7 +20,8 @@ export function openList({ desk, photos }) {
         const steps = stepsOf(text, state);
         row.dataset.state = tone === 'wait' ? 'waiting' : ['rejected', 'failed'].includes(state) ? 'failed' : '';
         const line = row.querySelector('p');
-        const words = `${KINDS[text.kind].name} · ${describe(text, 'list')} ${steps ? `Paso ${steps.at + 1} de ${steps.names.length}: ${steps.names[steps.at].toLowerCase()}.` : isWaiting(state) || !text.changed ? '' : `Editado el ${when(text.changed)}.`}`;
+        const edited = isWaiting(state) || !text.changed ? '' : `Editado el ${when(text.changed)}.`;
+        const words = `${KINDS[text.kind].name} · ${describe(text, 'list')} ${steps ? sayStep(steps) : edited}`;
         if (line.textContent === words) return;
         line.textContent = words;
         if (tone === 'done') line.prepend(checkMark());

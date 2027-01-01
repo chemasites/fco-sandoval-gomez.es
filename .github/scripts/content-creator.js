@@ -1,19 +1,13 @@
 // Turns what the author sends from the panel into the file of a post. folio.json says what each kind of text asks for.
 const path = require('path');
 const { TOP, loadFolio } = require('./folio');
+const { FormError } = require('./form-error');
+const { onlyText } = require('./only-text');
+const { frontMatter, hasMark, readParts, tomlString, withoutMark, writeEntries, writePost } = require('./post-file');
 const { keepsDates } = require('./site');
-
-// A mistake the author can fix. The panel shows its message.
-class FormError extends Error {}
 
 const KINDS = loadFolio(process.env.FOLIO_ROOT).kinds;
 const SECTIONS = Object.values(KINDS).map(({ section }) => section);
-
-// JSON string escapes are valid in TOML, so quotes, backslashes and control characters survive.
-const tomlString = value => JSON.stringify(String(value));
-
-const POST = /^\+\+\+\n([\s\S]*?)\n\+\+\+\n?([\s\S]*)$/;
-const frontMatter = text => POST.exec(text)?.[1] ?? '';
 
 function findIssueFile(issueNumber, fs = require('fs'), root = 'content') {
   const marker = new RegExp(`^source_issue = ${issueNumber}$`, 'm');
@@ -52,21 +46,6 @@ function findPost({ issueNumber, file, filename = '', isNew = false }, fs, root)
   return named;
 }
 
-const ENTRY = /^(\w+)[ \t]*=[ \t]*(?:\[(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|[^\]"'#])*\]|.*)$/gm;
-// The tables that the panel knows nothing of (`links`, [taxonomies], [extra.seo]) go at the end, as they were.
-const TABLE = /^(?=\[{1,2}[\w."-]+\]{1,2}[ \t]*(?:#.*)?$)/m;
-const EXTRA = /^\[extra\].*\n?/;
-function readParts(text) {
-  const [, front, body] = POST.exec(text);
-  const [top, ...tables] = `${front}\n`.split(TABLE);
-  const extra = tables.find(table => EXTRA.test(table))?.replace(EXTRA, '') ?? '';
-  const links = tables.filter(table => !EXTRA.test(table)).join('');
-  const entries = part => [...part.matchAll(ENTRY)].map(([raw, key]) => [key, raw]);
-  return { top: entries(top), extra: entries(extra), links, body };
-}
-const writeEntries = entries => entries.map(([, raw]) => `${raw}\n`).join('');
-const writePost = (top, extra, links, body) => `+++\n${top}[extra]\n${extra}${links && `\n${links.trim()}\n`}+++\n${body}`;
-
 const makeTitle = (titleFrom, values) => titleFrom.map(id => values[id]).filter(Boolean).join(', ');
 function readValue(raw) {
   const text = raw.replace(/^\w+[ \t]*=[ \t]*/, '').trim();
@@ -99,9 +78,6 @@ function contentPath(filename, keepDates = keepsDates(process.env.FOLIO_ROOT || 
   return `${path.basename(path.dirname(filename))}/${keepDates ? name : withoutDate(name)}/`;
 }
 
-// What a draft says of itself under [extra]: it was never on the web, or its author has not chosen a date.
-const hasMark = (text, mark) => new RegExp(`^${mark} = true$`, 'm').test(frontMatter(text));
-const withoutMark = (text, mark) => text.replace(new RegExp(`^${mark} = true\\n`, 'm'), '');
 function isUndated({ body, number }, fs = require('fs'), root = 'content') {
   const existing = findPost({ issueNumber: number, file: namedFile(body) }, fs, root);
   return Boolean(existing) && hasMark(fs.readFileSync(existing, 'utf8'), 'undated');
@@ -178,42 +154,6 @@ const slugify = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').to
 function readDate(text) {
   const parsed = new Date(`${text}T00:00:00Z`);
   return /^(?:19|20|21)\d\d-\d\d-\d\d$/.test(text) && Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(text) ? text : null;
-}
-
-// Zola runs what is between these marks when it builds the site, so only the three pieces of the posts may use them.
-const MARK = /\{[{%#]/g;
-const PIECE = /\{% <(?:media align="(?:left|right)"|gallery(?: id="[\w-]+")?)> %\}|\{% <\/(?:media|gallery)> %\}|\{\{ <youtube id="[\w-]+" \/> \}\}/y;
-const TAGS = 'a|b|blockquote|br|code|div|em|figcaption|figure|h2|h3|h4|hr|i|img|li|ol|p|pre|s|small|span|strong|sub|sup|table|tbody|td|th|thead|tr|u|ul';
-const HTML = new RegExp(`^<(?:/(?:${TAGS})\\s*|(?:${TAGS})(?:\\s+(?:align|alt|height|href|src|title|width)="[^"]*")*\\s*/?|!--.*--|https?://\\S*|[\\w.+-]+@[\\w.-]+)>$`, 'is');
-
-// A letter or a colon written as a code, or after a backslash, hides an address that runs: java&#115;cript\:
-const plain = text => text.replace(/\\(?=[!-/:-@[-`{-~])/g, '').replace(/&#(x[\da-f]+|\d+);?/gi, (_, code) => String.fromCodePoint(Math.min(Number(code.replace(/^x/i, '0x')), 0x10ffff))).replace(/&(?:colon|tab|newline);/gi, name => (/colon/i.test(name) ? ':' : ''));
-// `data:` only counts where an address goes: "Posdata: gracias" is a text.
-const PROGRAM = /(?:java|vb)script:|(?<=(?:\]\(|\]:|=["'])<?|<)data:(?!image\/)/i;
-
-// A post is text, never a program: the author's page gives this right to whoever has his password.
-function onlyText(content) {
-  let text = content.replace(/\\</g, '&lt;');
-  const refuse = code => { throw new FormError(`El texto contiene código que no se puede publicar: ${code.split('\n')[0].slice(0, 40)}`); };
-  const program = PROGRAM.exec(plain(text).replace(/[\u0000-\u0020]/g, ''));
-  if (program) refuse(program[0]);
-  let markup = text;
-  for (const { index } of text.matchAll(MARK)) {
-    PIECE.lastIndex = index;
-    const [piece] = PIECE.exec(text) ?? refuse(text.slice(index));
-    markup = markup.slice(0, index) + ' '.repeat(piece.length) + markup.slice(index + piece.length);
-  }
-  // Each line of a gallery becomes the address of a photo.
-  for (const [, photos] of text.matchAll(/\{% <gallery[^>]*> %\}([\s\S]*?)\{% <\/gallery> %\}/g)) {
-    const odd = photos.split('\n').find(line => /["'<>`]/.test(line));
-    if (odd) refuse(odd.trim());
-  }
-  // Each one ends at the next sign, so none hides inside another. One that is not closed is a sign in the text, as in a<b.
-  for (const { 0: tag, index } of [...markup.matchAll(/<[a-z!/?][^<>]*>?/gi)].reverse()) {
-    if (!tag.endsWith('>')) text = `${text.slice(0, index)}&lt;${text.slice(index + 1)}`;
-    else if (!HTML.test(tag)) refuse(tag);
-  }
-  return text;
 }
 
 // TOML admits none of these in a value, and some pasted texts bring one.

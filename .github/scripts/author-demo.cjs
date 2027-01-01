@@ -42,8 +42,10 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000, fixture =
 
   const kept = new Map();
   const issues = [];
-  // `delay` before the post is saved, `upload` before its deploy ends, `lag` until the web shows it, `broken` for a deploy that fails.
-  const github = { kept, issues, online: true, wait: 0, delay, upload: 0, lag: 0, broken: false };
+  // `delay` before the post is saved, `upload` before its deploy ends, `broken` for a deploy that fails. `isHeld`: the deploy ends
+  // well and the web still shows the page of before, until `arrive`.
+  const github = { kept, issues, online: true, wait: 0, delay, upload: 0, isHeld: false, broken: false };
+  let held = '';
   let builds = 0;
   let current = '';
   let publishing = Promise.resolve();
@@ -92,7 +94,7 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000, fixture =
         Object.assign(received, { body: uploadingStatus({ edited }), updated_at: now() });
         const [next] = await Promise.all([build(), sleep(github.upload)]);
         const deployed = !github.broken;
-        if (deployed && github.lag) setTimeout(() => { current = next; }, github.lag);
+        if (deployed && github.isHeld) held = next;
         else if (deployed) current = next;
         const status = publicationStatus({ deployed, withdrawn: !result.contentPath, pageUrl: `${origin}/${result.contentPath}`, runUrl });
         issue.state = status.state;
@@ -184,6 +186,10 @@ async function startDemo({ port = 0, host = 'localhost', delay = 4000, fixture =
     settled: () => publishing,
     // As when somebody else's change reaches the web.
     rebuild: async () => { current = await build(); },
+    arrive() {
+      github.isHeld = false;
+      current = held || current;
+    },
     async close() {
       await publishing;
       server.closeAllConnections();

@@ -1,0 +1,50 @@
+// What the rest of the panel is made with: two kinds of small text, the two widths, and things that only look different.
+
+%panel-label {
+    font-family: var(--font-text, system-ui, sans-serif);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+%panel-mono {
+    font-family: var(--font-small, ui-monospace, monospace);
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+}
+
+@mixin roomy {
+    @media (min-width: 368px) { @content; }
+}
+
+@mixin wide {
+    @media (min-width: 700px) { @content; }
+}
+
+// An arrow that looks down, drawn and not written: each font has its own, or none.
+@mixin chevron {
+    content: '';
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: solid;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-25%) rotate(45deg);
+}
+
+@mixin visually-shown {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+}
+
+@mixin visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}

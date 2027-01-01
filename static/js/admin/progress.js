@@ -15,6 +15,8 @@ const STEPS = {
 };
 export const stepsOf = (text, state) => (STEPS[state] ? { names: STEPS[state], at: progressOf(text)?.step ?? 1 } : undefined);
 
+export const sayStep = ({ names, at }) => `Paso ${at + 1} de ${names.length}: ${names[at].toLowerCase()}.`;
+
 const homes = page.dataset.pages.split(' ');
 const lists = Object.fromEntries(all('.desk-web details').map(({ dataset }) => [dataset.kind, dataset.pages.split(' ')]));
 

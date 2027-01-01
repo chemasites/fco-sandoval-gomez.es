@@ -1,0 +1,311 @@
+// The bar over the sheet: back, saved, publish, and what the page tells him under it.
+
+.desk-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+
+    @include wide {
+        top: var(--header-height, 80px);
+    }
+
+    .container {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 0.5rem;
+        min-height: 3.5rem;
+
+        @include wide {
+            gap: 0 0.75rem;
+        }
+    }
+
+    .btn {
+        justify-content: center;
+        gap: 0;
+        min-height: 44px;
+        padding: 0 0.8rem;
+        font: inherit;
+        font-weight: 500;
+        white-space: nowrap;
+
+        @include wide {
+            padding: 0 1.25rem;
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+    }
+}
+
+.desk-publish span {
+    display: none;
+
+    @include wide {
+        display: inline;
+    }
+}
+
+.desk-back {
+    @extend %desk-plain-button;
+    justify-content: center;
+    min-width: 44px;
+    margin-right: auto;
+    margin-left: -0.6rem;
+    white-space: nowrap;
+
+    &::before {
+        content: '←';
+        font-size: 1.375rem;
+    }
+
+    span {
+        @include visually-hidden;
+    }
+
+    @include roomy {
+        margin-right: 0;
+    }
+
+    .is-preview &,
+    .container:has(.desk-preview[hidden]) &,
+    .container:has(.desk-store:not([hidden])) & {
+        margin-right: auto;
+    }
+
+    @include wide {
+        &,
+        .is-preview &,
+        .container:has(.desk-preview[hidden]) &,
+        .container:has(.desk-store:not([hidden])) & {
+            justify-content: normal;
+            min-width: 0;
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        &::before {
+            margin-right: 0.4rem;
+            font-size: inherit;
+        }
+
+        span {
+            @include visually-shown;
+        }
+    }
+}
+
+// Under the buttons, unless it is short and fits between them.
+.desk-saved {
+    @extend %panel-mono;
+    flex: 1 1 100%;
+    order: 5;
+    min-width: 0;
+    margin: 0;
+    padding-bottom: 0.5rem;
+    color: var(--color-text-light);
+
+    &:empty {
+        display: none;
+    }
+
+    @include roomy {
+        .desk:not(.is-preview) .container:not(:has(.desk-store:not([hidden]))) &:is([data-state='saved'], [data-state='waiting'], [data-state='']) {
+            display: block;
+            flex-basis: 0%;
+            order: 0;
+            padding-bottom: 0;
+        }
+    }
+
+    .container:has(.desk-store:not([hidden])) & {
+        padding: 0.25rem 0 0;
+    }
+
+    @include wide {
+        &,
+        &:empty,
+        .container:has(.desk-store:not([hidden])) & {
+            display: block;
+            flex-basis: 0%;
+            order: 0;
+            padding: 0;
+        }
+    }
+}
+
+.desk-preview,
+.desk-uncover,
+.desk-link button,
+.desk-discard,
+.desk-store,
+.desk-photo > button {
+    @extend %desk-button;
+}
+
+.desk-preview {
+    padding: 0 0.6rem;
+
+    @include wide {
+        padding: 0 0.9rem;
+    }
+}
+
+.desk-message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-bg-light);
+    border-top: 1px solid var(--color-accent);
+
+    @include wide {
+        padding-right: max(2rem, (100% - var(--width, 1200px)) / 2);
+        padding-left: max(2rem, (100% - var(--width, 1200px)) / 2);
+    }
+
+    p {
+        flex: 1 1 16rem;
+        margin: 0;
+    }
+
+    a:not(.btn) {
+        @extend %desk-plain-button;
+    }
+
+    .desk-note {
+        flex-basis: 100%;
+        margin-top: -0.35rem;
+        font-size: 0.9375rem;
+        color: var(--color-text-light);
+    }
+
+    .desk-step {
+        flex-basis: 100%;
+        font-size: 0.875rem;
+
+        @include wide {
+            @include visually-hidden;
+        }
+    }
+
+    &[data-tone='wait']:not(.has-steps)::after {
+        content: '';
+        flex-basis: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--color-accent), transparent) 0 0 / 40% 100% no-repeat var(--color-border);
+        animation: desk-wait 1.8s ease-in-out infinite alternate;
+    }
+
+    &[data-tone='done'] {
+        column-gap: 0.9rem;
+        padding-top: 1.5rem;
+        padding-bottom: 1.75rem;
+        animation: desk-done 0.7s ease-out;
+
+        .desk-check {
+            width: 2.25rem;
+            height: 2.25rem;
+        }
+
+        p:not(.desk-note) {
+            flex-basis: 12rem;
+            margin-bottom: 0.25rem;
+            font-family: var(--font-title, Georgia, serif);
+            font-size: 1.625rem;
+            font-weight: 300;
+            line-height: 1.2;
+        }
+    }
+}
+
+@keyframes desk-wait {
+    to { background-position: 100% 0; }
+}
+
+// A stretch of line for each step. On a phone a sentence under them names the one in hand, and where there is room each has
+// its own name.
+.desk-steps {
+    display: flex;
+    flex-basis: 100%;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    color: var(--color-text-light);
+    list-style: none;
+
+    li {
+        position: relative;
+        box-sizing: border-box;
+        flex: 1;
+        height: 3px;
+        margin: 0;
+        padding-top: 3px;
+        overflow: hidden;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0 0 auto;
+            height: 3px;
+            background: var(--color-border);
+        }
+
+        @include wide {
+            height: auto;
+            padding-top: 0.6rem;
+        }
+    }
+
+    [data-state='done']::before {
+        background: var(--color-accent);
+    }
+
+    [data-state='now'] {
+        font-weight: 500;
+        color: var(--color-text);
+
+        &::before {
+            background: linear-gradient(90deg, transparent, var(--color-accent), transparent) 0 0 / 60% 100% no-repeat var(--color-border);
+            animation: desk-wait 1.1s ease-in-out infinite alternate;
+        }
+    }
+}
+
+.desk-check {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 2.5;
+    stroke-dasharray: 1;
+
+    path {
+        animation: desk-check 0.5s 0.15s ease-out backwards;
+    }
+
+    .desk-row & {
+        margin-right: 0.4rem;
+        vertical-align: -0.15em;
+    }
+}
+
+@keyframes desk-check {
+    from { stroke-dashoffset: 1; }
+}
+
+@keyframes desk-done {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+}
