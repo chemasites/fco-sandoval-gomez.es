@@ -89,8 +89,8 @@ If someone else had the password, or a device that remembered it is lost, delete
 tokens in GitHub first. They may have been copied, and a new password does not stop
 them. Then make new tokens and change the password.
 
-The tokens expire after a year, and GitHub sends an email before. Without new ones, the
-author cannot save or publish.
+The first token expires on 31 December 2027, and GitHub sends an email before. Without
+new ones, the author cannot save or publish.
 
 Steps for each case:
 [rotate-author-access](.agnostic-ai/skills/rotate-author-access.md).
