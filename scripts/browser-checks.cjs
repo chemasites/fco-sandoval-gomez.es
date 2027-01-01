@@ -215,6 +215,9 @@ runChecks(async () => {
     await phone.locator('.menu-toggle').click();
     await phone.keyboard.press('Escape');
     assert.equal(await phone.locator('.menu-toggle').getAttribute('aria-expanded'), 'false');
+    await phone.locator('.site-footer .theme-toggle').click();
+    assert(await phone.locator('html.theme-dark').count(), 'The theme button of the footer works');
+    await phone.locator('.site-footer .theme-toggle').click();
 
     const noJS = await context({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     const staticPage = await noJS.newPage();
@@ -266,7 +269,7 @@ runChecks(async () => {
       await page.goto(origin + '/' + locale + '/articulos/arquitectura-pluribus/');
       await page.waitForURL(url => url.pathname === '/articulos/arquitectura-pluribus/');
       assert.equal(await page.locator('html').getAttribute('lang'), 'es');
-      assert.equal(new URL(await page.locator(`.lang-nav--desktop a[hreflang="${locale}"]`).getAttribute('href')).pathname, '/' + locale + '/articulos/');
+      assert.equal(new URL(await page.locator(`.site-footer .lang-nav a[hreflang="${locale}"]`).getAttribute('href')).pathname, '/' + locale + '/articulos/');
       await page.goto(origin + '/' + locale + '/', { waitUntil: 'networkidle' });
       await page.locator('.search-toggle').click();
       await page.locator('#search-input').fill('caravaca');
