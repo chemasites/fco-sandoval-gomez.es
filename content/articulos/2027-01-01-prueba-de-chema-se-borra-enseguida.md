@@ -2,6 +2,7 @@
 title = "Prueba de Chema, se borra enseguida"
 description = "Una prueba de la web."
 date = 2027-01-01
+draft = true
 
 [extra]
 source_issue = 37
