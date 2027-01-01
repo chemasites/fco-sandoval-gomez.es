@@ -1,0 +1,72 @@
+// What changes on the whole panel: a preview, a phone with its keyboard up, and a reader who wants no motion.
+
+.desk.is-preview {
+    .desk-strip,
+    .desk-details,
+    .desk-photo-tools,
+    .desk-photo-alt,
+    .desk-uncover,
+    .desk-cover-note,
+    label.desk-pick,
+    .desk-fact .pick-button::after,
+    .desk-place input:placeholder-shown {
+        display: none;
+    }
+
+    .desk-cover {
+        padding: 0;
+        border: 0;
+    }
+
+    .desk-fact {
+        pointer-events: none;
+
+        .pick-button,
+        input {
+            text-decoration: none;
+            border-bottom-color: transparent;
+        }
+    }
+
+    .desk-photo {
+        cursor: default;
+
+        &::after {
+            content: none;
+        }
+    }
+}
+
+// What the site's own styles say about its header and its columns, changed only while he writes on a phone: the keyboard
+// takes half the screen.
+@media (max-width: 699px) {
+    .is-writing {
+        .site-header {
+            display: none;
+        }
+
+        main {
+            padding-top: 0;
+        }
+    }
+
+    .desk-bar .container {
+        padding: 0 1rem;
+
+        // "Guardar borrador" is a long name, so the saved line goes under it.
+        &:has(.desk-store:not([hidden])) {
+            padding-top: 0.4rem;
+            padding-bottom: 0.4rem;
+        }
+    }
+}
+
+// An adopted site may not have this rule in its own styles.
+@media (prefers-reduced-motion: reduce) {
+    .desk *,
+    .desk *::before,
+    .desk *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

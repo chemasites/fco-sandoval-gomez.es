@@ -1,0 +1,113 @@
+// The fields of a text: the ones on the sheet, where the reader will see them, and the list of the others.
+
+.desk-fact {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+
+    > span {
+        @include visually-hidden;
+    }
+
+    .pick-button,
+    input {
+        @extend %desk-written;
+        min-height: 44px;
+        padding: 0.35rem 0;
+    }
+
+    .pick-button {
+        max-width: 100%;
+        text-transform: inherit;
+
+        &:not([aria-invalid='true']) {
+            text-decoration: underline dashed 1px var(--color-text-light);
+            text-underline-offset: 0.4em;
+            border-bottom-color: transparent;
+        }
+    }
+
+    desk-date .pick-button::after {
+        display: none;
+    }
+}
+
+.desk-sheet .post-meta {
+    align-items: center;
+}
+
+.desk-place {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+
+    label:first-child {
+        flex: 0 1 20rem;
+    }
+
+    input {
+        width: 100%;
+        font-size: max(1rem, 1em);
+    }
+}
+
+.desk-title,
+.desk-excerpt {
+    @extend %desk-written;
+    display: block;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    text-align: inherit;
+    border-bottom-color: transparent;
+    resize: none;
+    field-sizing: content;
+
+    &:focus-visible {
+        outline: none;
+        border-bottom-color: var(--color-text-light);
+    }
+}
+
+.desk-card-name {
+    @extend %panel-label;
+    margin: clamp(2rem, 5vw, 3.5rem) 0 0;
+    color: var(--color-text-light);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.desk-fields {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+
+    small {
+        display: block;
+        margin-top: 0.4rem;
+        color: var(--color-text-light);
+    }
+
+    &:empty {
+        display: none;
+    }
+
+    > * > span {
+        @extend %panel-label;
+        display: block;
+        margin-bottom: 0.4rem;
+        color: var(--color-text-light);
+    }
+
+    input,
+    .pick-button {
+        @extend %desk-input;
+    }
+
+    .pick-button {
+        justify-content: space-between;
+    }
+}

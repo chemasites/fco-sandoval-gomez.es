@@ -23,8 +23,9 @@ async function confirm(page, button, words) {
   await page.locator(button).click();
 }
 
-const runPanelChecks = checks => runChecks(async () => {
-  const demo = await startDemo({ delay: 50, fixture: true });
+// `fixture`: with the kinds and posts of test/, and not the ones of the site.
+const runPanelChecks = (checks, { fixture = true } = {}) => runChecks(async () => {
+  const demo = await startDemo({ delay: 50, fixture });
   const { github, origin } = demo;
   const browser = await openBrowser();
   const errors = [];

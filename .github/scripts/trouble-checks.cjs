@@ -234,10 +234,12 @@ runPanelChecks(async ({ body, check, confirm, demo, desktop, device, github, new
     await phone.evaluate(hash => { location.hash = hash; }, id);
     await phone.locator('.desk-sheet').waitFor();
     assert.equal(await phone.inputValue('.desk-excerpt'), 'Un resumen sin publicar.');
+    github.wait = 3000;
     await phone.goto('about:blank');
     await phone.goto(`${origin}/admin/`);
     await phone.locator('.desk-new a').first().click();
-    await phone.locator('.desk-sheet').waitFor({ timeout: 500 });
+    await phone.locator('.desk-sheet').waitFor();
+    assert.equal(await phone.locator('.desk-notice').textContent(), 'Cargando…', 'it did not wait for the drafts');
     await phone.locator('.desk-back').click();
     github.wait = 0;
     await visit(desktop, id);

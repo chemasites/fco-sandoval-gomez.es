@@ -1,10 +1,13 @@
 // The text on the sheet: its fields, its cover, its buttons, and what the page tells him about it.
-import { all, checkMark, element, find, fresh, page, pictures } from './dom.js';
+import { all, element, find, fresh, page, pictures } from './dom.js';
 import { createEditor } from './editor.js';
 import { KINDS, SUPPORT } from './kinds.js';
+import { forgetMessage, message } from './message.js';
 import './pickers.js';
 import { progressOf, stepsOf } from './progress.js';
 import { fullAddress, missing, titleOf } from './texts.js';
+import { openTools } from './tools.js';
+import { openTwice } from './twice.js';
 import { STATES, describe, isLeaving, isLive, isWaiting, lifeOf, postOf } from './states.js';
 
 const nameOf = ({ called, label }) => called ?? `el ${label.toLowerCase()}`;
@@ -41,6 +44,15 @@ function fit(field) {
     field.style.height = `${field.scrollHeight}px`;
 }
 
+// What the bar says of the text, by how safe it is.
+const SAVED = {
+    here: 'Guardado en este dispositivo',
+    saved: 'Guardado',
+    waiting: 'Guardando…',
+    offline: 'Sin conexión. Guardado en este dispositivo.',
+    refused: `Solo se ha guardado en este dispositivo. ${SUPPORT}`,
+};
+
 // `hasShelf`: drafts are saved with a button, in the repository of the site.
 export function openSheet({ desk, photos, sendingState, hasShelf }) {
     // The text on the sheet, or null when the list is on screen.
@@ -52,10 +64,13 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
             change('content', editor.markdown());
             drawCover();
         },
-        onSelect: () => drawTools(),
+        onSelect: () => tools.draw(),
         onPhotosLeftOut: () => message('Las fotos no se copian al pegar. Añádelas con el botón Foto.'),
     });
+    const tools = openTools(editor);
     const fieldControls = () => all('[data-field]');
+    // The place and the year have a hidden one when the kind asks for them in the list of fields.
+    const controlOf = id => find(`.desk-fields [data-field="${id}"]`) ?? find(`[data-field="${id}"]`);
 
     function change(id, value) {
         if (!open || open.fields[id] === value) return;
@@ -66,6 +81,8 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         drawAsked();
     }
 
+    const presses = openTwice(() => { if (open) drawActions(); });
+
     // What he sees
 
     function drawSaved() {
@@ -74,14 +91,9 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         line.dataset.state = state ?? '';
         // A readout says only what is wrong: the rest changes each time he stops to think.
         line.setAttribute('aria-live', ['offline', 'refused'].includes(state) ? 'polite' : 'off');
-        const words = { here: 'Guardado en este dispositivo', saved: hasShelf ? '' : 'Guardado', waiting: 'Guardando…', offline: 'Sin conexión. Guardado en este dispositivo.', refused: `Solo se ha guardado en este dispositivo. ${SUPPORT}` }[state] ?? '';
+        // With a shelf, a text that is saved says so below, with its state.
+        const words = (hasShelf && state === 'saved' ? '' : SAVED[state]) ?? '';
         if (line.textContent !== words) line.textContent = words;
-    }
-
-    function drawTools() {
-        find('[data-run="redo"]').hidden = !editor.canRedo();
-        const active = editor.active();
-        for (const button of all('[data-run]')) if (button.dataset.run in active) button.setAttribute('aria-pressed', String(active[button.dataset.run]));
     }
 
     // The cover as it will be published: his own choice, or the first photo of the text.
@@ -92,7 +104,8 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         const image = chosen || editor.photosIn()[0] || '';
         find('.desk-uncover').hidden = !chosen;
         find('.desk-cover .desk-pick span').textContent = `${chosen ? 'Cambiar' : image ? 'Elegir' : 'Añadir'} ${coverName()}`;
-        find('.desk-cover-note').textContent = chosen ? photos.words(chosen) : image ? 'Mientras no elijas otra, es la primera foto del texto.' : 'Si no la añades, se usará la primera foto del texto.';
+        const note = image ? 'Mientras no elijas otra, es la primera foto del texto.' : 'Si no la añades, se usará la primera foto del texto.';
+        find('.desk-cover-note').textContent = chosen ? photos.words(chosen) : note;
         if (image === shownCover) return;
         shownCover = image;
         const url = image ? await photos.url(image) : '';
@@ -105,9 +118,6 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         hero.replaceChildren(...(url ? [photo] : []));
         hero.hidden = !url;
     }
-
-    // The button that waits for a second press.
-    let asking = null;
 
     function drawActions() {
         const state = sendingState(open.id) ?? lifeOf(open);
@@ -122,46 +132,13 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         store.disabled = isWaiting(state) || state === 'stored';
         const withdraw = find('.desk-withdraw');
         withdraw.hidden = !isOnSite || isWaiting(state);
-        if (asking !== withdraw) withdraw.textContent = 'Quitar de la web';
+        if (!presses.isAsking(withdraw)) withdraw.textContent = 'Quitar de la web';
         const discard = find('.desk-discard');
         discard.hidden = !desk.entries.has(open.id) || isWaiting(state) || isLeaving(open);
-        if (asking !== discard) discard.textContent = isOnSite ? 'Descartar cambios' : 'Borrar borrador';
+        if (!presses.isAsking(discard)) discard.textContent = isOnSite ? 'Descartar cambios' : 'Borrar borrador';
         const link = open.result?.link ?? postOf(open)?.url;
         find('.desk-live').hidden = !link || !isOnSite;
         if (link) find('.desk-live').href = fresh(link);
-    }
-
-    let said = '';
-    function message(words, { note = '', link = undefined, tone = '', steps = undefined } = {}) {
-        const box = find('.desk-message');
-        // A readout says again what is put again, and a drawing starts over.
-        const saying = JSON.stringify([words, note, link, tone, steps?.names]);
-        if (saying !== said || !['wait', 'done'].includes(tone)) {
-            box.replaceChildren(...(words ? [element('p', '', words)] : []));
-            if (note) box.append(element('p', 'desk-note', note));
-            box.dataset.tone = tone;
-            box.classList.toggle('has-steps', Boolean(steps));
-            if (tone === 'done') box.prepend(checkMark());
-            if (steps) {
-                const list = element('ol', 'desk-steps');
-                list.setAttribute('aria-hidden', 'true');
-                list.append(...steps.names.map(name => element('li', '', name)));
-                box.append(list, element('p', 'desk-step'));
-            }
-            if (link) {
-                const view = element('a', 'btn btn-primary', 'Ver en la web');
-                view.href = fresh(link);
-                const back = element('a', '', 'Volver');
-                back.href = '#';
-                box.append(view, back);
-            }
-            box.hidden = !words;
-        }
-        said = saying;
-        if (!steps) return;
-        box.querySelectorAll('li').forEach((step, index) => { step.dataset.state = index < steps.at ? 'done' : index === steps.at ? 'now' : ''; });
-        const line = `Paso ${steps.at + 1} de ${steps.names.length}: ${steps.names[steps.at].toLowerCase()}.`;
-        if (box.querySelector('.desk-step').textContent !== line) box.querySelector('.desk-step').textContent = line;
     }
 
     function drawMessage() {
@@ -191,7 +168,7 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         sayAsked();
         preview(false);
         // The text itself is not a field: it has the editor.
-        const fields = left.map(({ id }) => find(`[data-field="${id}"]`)).filter(Boolean);
+        const fields = left.map(({ id }) => controlOf(id)).filter(Boolean);
         for (const field of fields) field.setAttribute('aria-invalid', 'true');
         if (fields.length) fields[0].focus();
         else editor.focus();
@@ -201,7 +178,7 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         wants = null;
         message(`${label}: escribe solo un número, como 12 o 12,50.`, { tone: 'missing' });
         preview(false);
-        const input = find(`[data-field="${id}"]`);
+        const input = controlOf(id);
         input.setAttribute('aria-invalid', 'true');
         input.focus();
     }
@@ -217,9 +194,9 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
 
     function show(text) {
         open = text;
-        said = '';
+        forgetMessage();
         wants = null;
-        ask(null);
+        presses.stop();
         const { name, fields: form } = KINDS[text.kind];
         const card = form.some(({ id }) => id === 'content') ? '' : name;
         const asked = Object.fromEntries(form.map(field => [field.id, field]));
@@ -259,7 +236,7 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         find('.desk-text').hidden = false;
         document.documentElement.classList.add('is-writing');
         document.title = `${titleOf(KINDS[text.kind], text.fields) || name} | Escribir`;
-        openLink(false);
+        tools.openLink(false);
         preview(false);
         fieldControls().forEach(fit);
         if (!card) {
@@ -297,49 +274,6 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         });
     }
 
-    const tools = find('.desk-tools');
-    const linkForm = find('.desk-link');
-    function openLink(on) {
-        linkForm.hidden = !on;
-        tools.querySelector('[data-run="link"]').setAttribute('aria-expanded', String(on));
-    }
-    // A press must not take the cursor out of the text.
-    tools.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });
-    tools.addEventListener('click', ({ target }) => {
-        const run = target.closest('button')?.dataset.run;
-        if (!run) return;
-        if (run !== 'link') {
-            editor.run(run);
-            return;
-        }
-        openLink(linkForm.hidden);
-        if (linkForm.hidden) return;
-        linkForm.elements[0].value = editor.link();
-        linkForm.querySelector('button[type="button"]').hidden = !editor.link();
-        linkForm.elements[0].focus({ preventScroll: true });
-    });
-    linkForm.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        openLink(false);
-        editor.focus();
-    });
-    linkForm.addEventListener('submit', event => {
-        event.preventDefault();
-        const [address] = linkForm.elements;
-        address.value = fullAddress(address.value.trim());
-        if (!address.reportValidity()) return;
-        editor.setLink(address.value);
-        openLink(false);
-    });
-    linkForm.querySelector('button[type="button"]').addEventListener('click', () => {
-        editor.setLink('');
-        openLink(false);
-    });
-
-    tools.querySelector('input[type="file"]').addEventListener('change', ({ target }) => {
-        editor.addPhotos(Array.from(target.files));
-        target.value = '';
-    });
     find('.desk-cover input').addEventListener('change', ({ target }) => {
         const [file] = target.files;
         target.value = '';
@@ -361,31 +295,6 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         const files = pictures(event.dataTransfer);
         if (open && files.length && 'content' in open.fields) editor.addPhotos(files);
     });
-
-    // Two presses for what cannot be taken back. A double click is one. It waits for the second one as long as it takes, until
-    // he presses something else.
-    function ask(button) {
-        asking?.removeAttribute('data-asking');
-        asking = button;
-        asking?.setAttribute('data-asking', '');
-        if (open) drawActions();
-    }
-    function twice(button, words, act) {
-        let asked = 0;
-        button.addEventListener('click', () => {
-            if (asking === button) {
-                if (Date.now() - asked < 700) return;
-                ask(null);
-                act();
-                return;
-            }
-            asked = Date.now();
-            ask(button);
-            button.textContent = words;
-        });
-    }
-    document.addEventListener('click', ({ target }) => { if (asking && !asking.contains(target)) ask(null); });
-    document.addEventListener('keydown', ({ key }) => { if (asking && key === 'Escape') ask(null); });
 
     return {
         get text() { return open; },
@@ -415,6 +324,6 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
             editor.photoChanged();
             if (open && 'content' in open.fields) drawCover();
         },
-        twice,
+        twice: presses.twice,
     };
 }

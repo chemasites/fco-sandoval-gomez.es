@@ -1,6 +1,25 @@
 // A text of the author: what it holds, and how it travels to and from the site.
 import { parse, photosIn } from './markdown.js';
 
+/**
+ * A text as the panel holds it, in this browser and in the drafts repository.
+ * @typedef {object} Text
+ * @property {string} id  Its address in the panel, after the #.
+ * @property {string} kind  A kind of folio.json.
+ * @property {Record<string, string>} fields  What he has written, by the id of each field.
+ * @property {string} changed  When he typed last. Empty if he has only looked.
+ * @property {string} [file]  Its post, as section/2027-01-01-name.md, when it is on the site.
+ * @property {number} [issue]  The issue that carries it, from the first sending on.
+ * @property {{ action: string, at: string, changed: string, again?: boolean, link?: string, fields?: Record<string, string> }} [sent]
+ *   The last sending: what for, when, and the `changed` it had. `again`: it was on the web already.
+ * @property {{ state: string, link?: string, words?: string, savedAt?: string, isUnseen?: boolean }} [result]
+ *   The answer to that sending. `isUnseen`: done, and this page could not see it on the web.
+ * @property {boolean} [live]  Readers can see it, as the last answer says.
+ * @property {boolean} [stored]  The site has its file, out of sight.
+ * @property {boolean} [copy]  Another version of the same text, made when two devices changed it at once.
+ * @property {Record<string, string>} [base]  Without a drafts repository: the fields that the stored file has.
+ */
+
 export const kindOf = (kinds, file) => Object.keys(kinds).find(kind => file.startsWith(`${kinds[kind].section}/`));
 
 // Some kinds have no title of their own: a concert is called by its city and its place. content-creator.js does the same.
@@ -82,6 +101,8 @@ export function stateOf({ sent, result, changed, stored }, onSite) {
     return onSite ? 'edited' : 'draft';
 }
 
+const UPLOADING = '<!-- paso: subiendo -->';
+
 // What the publishing workflow has answered since the text was sent. Anyone can comment on a public issue, so only its
 // own comments count, and only a link to this site. `isUploading`: the text is saved and on its way to the web,
 // since `savedAt`.
@@ -90,8 +111,15 @@ export function answer(comments, origin) {
     const states = own.flatMap(({ body, created_at: at }) => {
         const state = /<!-- estado: (\w+) -->/.exec(body)?.[1];
         if (!state) return [];
-        return [{ state, at, isUploading: body.includes('<!-- paso: subiendo -->'), link: state === 'publicado' ? body.match(/https?:\/\/[^\s)]+/g)?.find(url => url.startsWith(`${origin}/`)) : undefined, words: body.split('\n')[0].replace(/^No se ha publicado: /, '') }];
+        const address = body.match(/https?:\/\/[^\s)]+/g)?.find(url => url.startsWith(`${origin}/`));
+        return [{
+            state,
+            at,
+            isUploading: body.includes(UPLOADING),
+            link: state === 'publicado' ? address : undefined,
+            words: body.split('\n')[0].replace(/^No se ha publicado: /, ''),
+        }];
     });
-    const savedAt = own.filter(({ body }) => body.includes('<!-- paso: subiendo -->')).at(-1)?.updated_at;
+    const savedAt = own.filter(({ body }) => body.includes(UPLOADING)).at(-1)?.updated_at;
     return states.length ? { ...states.at(-1), savedAt } : null;
 }

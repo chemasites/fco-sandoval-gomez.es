@@ -13,7 +13,7 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await visit(phone, '#articulos-2026-02-08-como-se-encola-una-silla');
     await withdraw.click();
     await newCard(desktop, 'Paso a paso', 'Una entrevista.');
-    Object.assign(github, { wait: 300, delay: 900, upload: 900, lag: 1500 });
+    Object.assign(github, { wait: 300, delay: 900, upload: 900, isHeld: true });
     await desktop.locator('.desk-publish').click();
     await step('Paso 1 de 4: enviar.');
     github.wait = 0;
@@ -24,6 +24,7 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await demo.settled();
     await desktop.waitForTimeout(700);
     assert.doesNotMatch(await shown(), /Publicado/, 'the deploy has ended and readers still see the old web');
+    demo.arrive();
     await says(desktop, 'Publicado. Ya se puede ver en la web.');
     assert.equal((await desktop.request.get(`${origin}/prensa/paso-a-paso/`)).status(), 200);
     assert.equal(await desktop.evaluate(() => document.activeElement.textContent), 'Ver en la web');
@@ -32,6 +33,7 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await picture(desktop, 'steps-end');
 
     // Later than usual in every way: it says so, lets him go on, and ends well.
+    github.isHeld = true;
     await desktop.evaluate(() => Object.assign(/** @type {HTMLElement} */ (document.querySelector('.desk')).dataset, { usual: 0, seenWithin: 0 }));
     await desktop.fill('.desk-excerpt', 'Una entrevista corregida.');
     assert.equal(await desktop.locator('.desk-discard').textContent(), 'Descartar cambios');
@@ -42,6 +44,7 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await title.focus();
     await says(desktop, 'la web aún enseña la versión anterior');
     assert.equal(await desktop.locator('.desk-publish').isEnabled(), true);
+    demo.arrive();
     await says(desktop, 'Cambios publicados. Ya se pueden ver en la web.');
     assert.equal(await desktop.locator('.desk-discard').isVisible(), false, 'nothing is left to discard');
     assert.equal(await title.evaluate(field => field === document.activeElement), true, 'he was writing');
@@ -52,7 +55,7 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await desktop.evaluate(() => Object.assign(/** @type {HTMLElement} */ (document.querySelector('.desk')).dataset, { seenWithin: 0 }));
     const post = desktop.locator('.desk-web li', { hasText: 'Paso a paso' }).getByText('Editar');
     await desktop.locator('.desk-web summary', { hasText: 'Prensa' }).click();
-    Object.assign(github, { upload: 0, lag: 2000 });
+    Object.assign(github, { upload: 0, isHeld: true });
     await post.click();
     await desktop.fill('.desk-excerpt', 'La última corrección.');
     await desktop.locator('.desk-publish').click();
@@ -64,7 +67,8 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await title.waitFor();
     assert.equal(await shown(), '', 'an old sending says nothing of this text');
     assert.match(await desktop.locator('.desk-publish').textContent(), /Publicar/);
-    Object.assign(github, { delay: 50, upload: 0, lag: 0 });
+    demo.arrive();
+    Object.assign(github, { delay: 50, upload: 0 });
     await demo.settled();
     await desktop.waitForTimeout(1500);
 
@@ -120,7 +124,7 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await desktop.locator('.desk-publish').click();
     await says(desktop, 'Publicado.');
     // Times are in whole seconds: sent, another deploy, and saved, each in its own.
-    Object.assign(github, { delay: 2500, lag: 1500 });
+    Object.assign(github, { delay: 4000, isHeld: true });
     await desktop.fill('.desk-excerpt', 'Una entrevista corregida.');
     await desktop.locator('.desk-publish').click();
     await says(desktop, 'Paso 2 de 4');
@@ -129,7 +133,8 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await demo.settled();
     await desktop.waitForTimeout(700);
     assert.doesNotMatch(await desktop.locator('.desk-message').textContent(), /Cambios publicados/);
+    demo.arrive();
     await says(desktop, 'Cambios publicados.');
-    Object.assign(github, { delay: 50, lag: 0 });
+    github.delay = 50;
   });
 });
