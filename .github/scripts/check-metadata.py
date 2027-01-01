@@ -62,7 +62,8 @@ if lock.exists() and json.loads(lock.read_text()).get('adopted'):
     # The pages of an adopted site are its own business. The panel holds the keys, so the strict rules stay for its two pages.
     site_map = root / 'sitemap.xml'
     config = next(file for file in (lock.with_name('zola.toml'), lock.with_name('config.toml')) if file.exists())
-    own = {urlparse(address).netloc for address in re.findall(r'^base_url = "(.+?)"', config.read_text(), re.M)}
+    address = re.search(r'^base_url = "(.+?)/?"', config.read_text(), re.M)
+    assert address, (config, 'must say base_url = "https://...", with those spaces and quotes')
     for name in ('admin', 'clave'):
         page = root / name / 'index.html'
         found = parsed.get(page)
@@ -71,7 +72,7 @@ if lock.exists() and json.loads(lock.read_text()).get('adopted'):
         assert "script-src 'self'" in policy and "object-src 'none'" in policy, (page, 'lets any script run')
         assert 'noindex' in found.meta.get('robots', ''), (page, 'must stay out of search engines')
         for source in found.scripts:
-            assert urlparse(source).path.startswith('/js/') and urlparse(source).netloc in own, (page, 'script of others', source)
+            assert source.startswith(f'{address[1]}/js/'), (page, 'script of others', source)
         assert not site_map.exists() or f'/{name}/<' not in site_map.read_text(), (site_map, f'must not list /{name}/')
     assert (root / 'admin.css').exists(), 'the panel has no styles: sass/admin.scss'
     print(f'Checked the panel, and the structured data of {len(parsed)} HTML files.')
