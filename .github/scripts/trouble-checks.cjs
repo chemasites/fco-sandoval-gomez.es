@@ -2,11 +2,12 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { overflows } = require('./browser-tools.cjs');
-const { runPanelChecks } = require('./panel-tools.cjs');
+const { PHONE, runPanelChecks } = require('./panel-tools.cjs');
 
 const PHOTO = path.join(__dirname, 'test/static/images/portada.jpg');
 
-runPanelChecks(async ({ body, check, confirm, demo, desktop, device, github, newCard, origin, phone, saved, says, texts, valueOf, visit }) => {
+runPanelChecks(async ({ body, check, confirm, demo, device, github, newCard, origin, saved, says, texts, valueOf, visit }) => {
+  const [desktop, phone] = await Promise.all([device(), device(PHONE)]);
   await check('keeps what he types while it is being sent, and sends it once', async () => {
     const before = github.issues.length;
     await newCard(desktop, 'Con prisa', 'Primera frase.');
@@ -138,7 +139,10 @@ runPanelChecks(async ({ body, check, confirm, demo, desktop, device, github, new
   });
 
   await check('says when a photo never arrived, and does not publish without it', async () => {
-    const [name, file] = [...github.kept].find(([, { bytes }]) => bytes.includes('El que quiere'));
+    await visit(desktop, '#crear-articulo');
+    await desktop.fill('.desk-title', 'Sin su foto');
+    await saved(desktop);
+    const [name, file] = [...github.kept].find(([, { bytes }]) => bytes.includes('Sin su foto'));
     const text = JSON.parse(file.bytes);
     const lost = `https://github.com/${demo.drafts}/raw/main/fotos/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.jpg`;
     Object.assign(text.fields, { description: 'Algo.', category: 'Oficio', image: lost, content: `Texto.\n\n![](${lost})` });
@@ -198,14 +202,16 @@ runPanelChecks(async ({ body, check, confirm, demo, desktop, device, github, new
   });
 
   await check('deletes a text only after asking twice', async () => {
-    await phone.locator('.desk-open').getByText('Sin cobertura').click();
+    await visit(phone, '#crear-articulo');
+    await phone.fill('.desk-title', 'Para borrar');
+    await saved(phone);
     const discard = phone.locator('.desk-discard');
     await discard.dblclick();
     assert.equal(await discard.textContent(), 'Sí, borrar', 'a double click is one press');
     await phone.waitForTimeout(750);
     await discard.click();
     await phone.locator('.desk-home').waitFor();
-    assert.ok(!texts().some(text => text.fields.title === 'Sin cobertura'));
+    assert.ok(!texts().some(text => text.fields.title === 'Para borrar'));
   });
 
   await check('shows galleries and videos of old works, and finds a post', async () => {
