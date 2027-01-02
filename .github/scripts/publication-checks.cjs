@@ -1,9 +1,10 @@
 // What he sees from the press of "Publicar" until readers have it: each step, a web that is slow to change, and a deploy that
 // fails.
 const assert = require('node:assert/strict');
-const { runPanelChecks } = require('./panel-tools.cjs');
+const { PHONE, runPanelChecks } = require('./panel-tools.cjs');
 
-runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, phone, saved, says, visit }) => {
+runPanelChecks(async ({ check, confirm, demo, device, github, newCard, origin, saved, says, visit }) => {
+  const [desktop, phone] = await Promise.all([device(), device(PHONE)]);
   await check('shows each step when it happens, and says that it is on the web when it is', async () => {
     const step = words => desktop.waitForFunction(text => document.querySelector('.desk-step')?.textContent === text, words);
     const shown = () => desktop.locator('.desk-message').textContent();
@@ -83,7 +84,7 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
       document.dispatchEvent(new Event('visibilitychange'));
     }, on);
-    const row = desktop.locator('.desk-open li', { hasText: 'Paso a paso' });
+    const row = desktop.locator('.desk-open li', { hasText: 'Hasta el final' });
     const publish = async words => {
       await desktop.fill('.desk-excerpt', words);
       await desktop.locator('.desk-publish').click();
@@ -94,8 +95,9 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
       await demo.settled();
       demo.arrive();
     };
-    // The case before asked to call it late at once.
-    await desktop.evaluate(() => Object.assign(/** @type {HTMLElement} */ (document.querySelector('.desk')).dataset, { seenWithin: 60000 }));
+    await newCard(desktop, 'Hasta el final', 'Una entrevista.');
+    await desktop.locator('.desk-publish').click();
+    await says(desktop, 'Publicado.');
     Object.assign(github, { delay: 600, upload: 900, isHeld: true });
     await publish('Segunda corrección.');
     await desktop.locator('.desk-back').click();
@@ -103,7 +105,7 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await hide(true);
     await arrive();
     await desktop.waitForFunction(() => document.title === 'Cambios publicados. Ya se ven en la web.');
-    await desktop.locator('.desk-notice', { hasText: 'Paso a paso: Cambios publicados.' }).waitFor();
+    await desktop.locator('.desk-notice', { hasText: 'Hasta el final: Cambios publicados.' }).waitFor();
     await row.locator('.desk-check').waitFor();
     await hide(false);
     assert.equal(await desktop.title(), 'Escribir');

@@ -9,7 +9,7 @@ description: Use to add, change or remove a kind of text that the client publish
 2. Create `content/<section>/_index.md` with a title, a description and `sort_by = "date"`.
 3. Add the section to `menu` in `config.toml`, and to `show` in `content/_index.md` if it goes on the home page.
 4. Show its fields (`page.extra.<id>`) in `templates/page.html` and `templates/components/cards.html`. `node .github/scripts/check-folio.js` lists the ones that no template shows. It searches by name, so it misses a field that shares its name with one of another kind.
-5. Run `node .github/scripts/life-checks.cjs`. It publishes a post of each kind with every field, and fails if its title, text or links do not appear on the site.
+5. Run `node .github/scripts/life-checks.cjs <id of the kind>`. It publishes a post with every field, and fails if its title, text or links do not appear on the site.
 6. Run `node .github/scripts/author-demo.cjs`, publish a post in the panel and look at the page. Finish with `verify-site`.
 
 In an adopted site (`"adopted": true` in `folio.lock.json`), steps 3 and 4 use the site's own menu and templates.

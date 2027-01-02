@@ -1,19 +1,33 @@
-// Pictures of the site and its panel, on a computer and a phone, light and dark, in one sheet to look at after a change.
-// Usage: node .github/scripts/look.cjs [folder]    without a folder, it makes one and says where
+// Pictures of the site and its panel, on a computer and a phone, light and dark, in one sheet. Run it before a change and after:
+// it names the screens that changed since the last time, and the sheet has only those. It does not see a change of fewer than
+// 20 pixels, or that a photo is now another one.
+// Usage: node .github/scripts/look.cjs [folder]
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const sharp = require('sharp');
 const { startDemo } = require('./author-demo.cjs');
 const { closeBrowser, openBrowser, runChecks } = require('./browser-tools.cjs');
 const { loadFolio } = require('./folio');
 
 const PHOTO = path.join(__dirname, 'test/static/images/portada.jpg');
 const SIZES = { desktop: { width: 1280, height: 900 }, phone: { width: 360, height: 740 } };
+// A browser draws a photo a little different each time, so the pictures to compare have a flat colour in its place.
+const FLAT = 'img { object-position: -9999px !important; background: #888 !important; transition: none !important }';
+// About five pixels of the text vary too. This counts colour values, three in each pixel.
+const NOISE = 60;
 const LOOKS = Object.entries(SIZES).flatMap(([size, viewport]) => ['light', 'dark'].map(theme => ({ name: `${size}-${theme}`, size, viewport, theme })));
 
+async function differ(...pictures) {
+  const [before, now] = await Promise.all(pictures.map(picture => sharp(picture).raw().toBuffer()));
+  return now.filter((value, at) => value !== before[at]).length > NOISE;
+}
+
 runChecks(async () => {
-  const folder = path.resolve(process.argv[2] ?? fs.mkdtempSync(path.join(os.tmpdir(), 'look-')));
-  fs.mkdirSync(folder, { recursive: true });
+  const folder = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), `look-${path.basename(path.resolve(__dirname, '../..'))}`));
+  const sheetFile = path.join(folder, 'sheet.png');
+  const last = fs.existsSync(sheetFile) && fs.statSync(sheetFile).mtime.toLocaleString('sv');
+  fs.mkdirSync(path.join(folder, 'flat'), { recursive: true });
   const demo = await startDemo({ delay: 50 });
   const { github, origin } = demo;
   const browser = await openBrowser();
@@ -29,14 +43,20 @@ runChecks(async () => {
     const [{ page: author }] = devices;
 
     const screens = [];
+    const changed = new Set();
+    const flats = [];
     // The same moment on every device, and then its pictures.
     async function screen(name, run) {
+      screens.push(name);
       await Promise.all(devices.map(async ({ name: look, page }) => {
         await run(page);
         await page.evaluate(() => Promise.all(Array.from(document.images).filter(image => image.loading !== 'lazy').map(image => image.decode().catch(() => {}))));
         await page.screenshot({ path: path.join(folder, `${name}-${look}.png`) });
+        const flat = path.join(folder, 'flat', `${name}-${look}.png`);
+        const now = await page.screenshot({ style: FLAT });
+        if (!fs.existsSync(flat) || await differ(flat, now)) changed.add(name);
+        flats.push([flat, now]);
       }));
-      screens.push(name);
     }
     async function visit(page, hash = '') {
       await page.goto('about:blank');
@@ -104,16 +124,21 @@ runChecks(async () => {
         await page.locator('.desk-message[data-tone="wait"]').waitFor();
       });
       demo.arrive();
-      await screen('panel-published', page => page.locator('.desk-message[data-tone="done"]').waitFor());
+      await screen('panel-published', async page => {
+        await page.locator('.desk-message[data-tone="done"]').waitFor();
+        await page.locator('.desk-saved', { hasText: 'Guardado' }).waitFor();
+      });
     }
 
     const sheet = await (await browser.newContext({ viewport: { width: 1800, height: 900 } })).newPage();
     const picture = (name, look) => `<img src="data:image/png;base64,${fs.readFileSync(path.join(folder, `${name}-${look}.png`)).toString('base64')}" alt="">`;
     await sheet.setContent(`<style>body { margin: 24px; font: 20px system-ui; background: #888 } section { display: flex; gap: 16px; margin: 8px 0 40px } img { height: 420px }</style>
-      ${screens.map(name => `<b>${name}</b><section>${LOOKS.map(({ name: look }) => picture(name, look)).join('')}</section>`).join('')}`);
+      ${(changed.size ? [...changed] : screens).map(name => `<b>${name}</b><section>${LOOKS.map(({ name: look }) => picture(name, look)).join('')}</section>`).join('')}`);
     await sheet.evaluate(() => Promise.all(Array.from(document.images).map(image => image.decode())));
-    await sheet.screenshot({ path: path.join(folder, 'sheet.png'), fullPage: true });
-    console.log(`${screens.length} screens, ${screens.length * LOOKS.length} pictures. All together: ${path.join(folder, 'sheet.png')}`);
+    await sheet.screenshot({ path: sheetFile, fullPage: true });
+    // At the end, so a run that fails half way does not count as the last time.
+    for (const [file, picture] of flats) fs.writeFileSync(file, picture);
+    console.log(`${last ? `Changed since ${last}: ${[...changed].join(', ') || 'nothing'}` : `${screens.length} screens`}\n${sheetFile}`);
   } finally {
     await closeBrowser(browser);
     await demo.close();

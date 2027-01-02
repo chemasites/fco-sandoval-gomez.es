@@ -12,9 +12,10 @@ const PHOTO = path.join(__dirname, 'test/static/images/portada.jpg');
 const DAY = `${new Date().getFullYear() + 1}-12-30`;
 const VALUES = { text: id => `Dato de ${id.replaceAll('_', ' ')}`, url: id => `https://example.org/${id}`, date: () => DAY, time: () => '21:30', number: () => '12' };
 
-runPanelChecks(async ({ body, check, confirm, demo, desktop, origin, says, visit }) => {
-  for (const [kind, { section, name, fields, title_from: titleFrom }] of Object.entries(loadFolio(demo.work).kinds)) {
-    await check(`${name}: written, published, corrected, taken off and deleted`, async () => {
+runPanelChecks(async ({ body, check, confirm, demo, device, origin, says, visit }) => {
+  const desktop = await device();
+  for (const [kind, { section, fields, title_from: titleFrom }] of Object.entries(loadFolio(demo.work).kinds)) {
+    await check(`${kind}: written, published, corrected, taken off and deleted`, async () => {
       const asked = new Map(fields.map(field => [field.id, field]));
       await visit(desktop, `#crear-${kind}`);
       const write = async (id, type, options, more = '') => {
