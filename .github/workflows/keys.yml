@@ -1,6 +1,6 @@
-# Looks every Monday at how long the keys of the panel last. It fails thirty days before one expires, and GitHub sends an email
-# to whoever added this file or last changed the schedule. In a public repository GitHub stops it after 60 days without
-# activity: `tools/status.mjs` of zola-folio says so.
+# Looks every Monday at how long the GitHub keys of this site will last: those of the panel, and any other that its workflows name.
+# It fails thirty days before one expires, and GitHub sends an email to whoever added this file or last changed the schedule. In a
+# public repository GitHub stops it after 60 days without activity: `tools/status.mjs` of zola-folio says so.
 name: Keys
 on:
   schedule:
@@ -9,9 +9,28 @@ on:
 permissions:
   contents: read
 jobs:
-  keys:
+  names:
     # zola-folio itself has none.
     if: "!endsWith(github.repository, '/zola-folio')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.find.outputs.names }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: find
+        run: node .github/scripts/keys-left.js --names >> "$GITHUB_OUTPUT"
+
+  # Each one alone: no job has two keys, and one that fails does not hide another.
+  key:
+    needs: names
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.names.outputs.names) }}
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -19,6 +38,6 @@ jobs:
         with:
           persist-credentials: false
       - env:
-          AUTHOR_ISSUES_TOKEN: ${{ secrets.AUTHOR_ISSUES_TOKEN }}
-          AUTHOR_DRAFTS_TOKEN: ${{ secrets.AUTHOR_DRAFTS_TOKEN }}
+          KEY_NAME: ${{ matrix.name }}
+          KEY: ${{ secrets[matrix.name] }}
         run: node .github/scripts/keys-left.js
