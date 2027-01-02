@@ -3,46 +3,51 @@ name: rotate-author-access
 description: Use to change the password of the author's page /admin/, to renew its two GitHub tokens, or when someone else may have had either ("cambiar la contraseña", "rotar las llaves", "alguien tiene la contraseña").
 ---
 
-`/admin/` opens with a password. Behind it are two GitHub tokens, or only the one for issues when the site keeps its drafts itself (`status` says it). Anyone who entered could have copied them, and they keep working after the password changes. Ask why it has to change if the user has not said:
+The password opens `/admin/`. Behind it are two GitHub tokens, or one when the site keeps its drafts in its own repository. Anyone who opened the panel could have copied them, and they keep working after the password changes.
 
-| Why | Follow |
+Never write a password or token in chat, a command or a file, and never ask the user for one. `.github/scripts/author-access.js` reads them from the clipboard and prints none. It needs a Mac and `gh`.
+
+Ask why, if the user has not said:
+
+| Reason | Section |
 | --- | --- |
-| They want another password, or forgot it | Password |
-| The tokens are about to expire (`node .github/scripts/author-access.js status` says when) | Tokens |
-| Someone else had the password, or a device that remembered it is lost | Someone else had it |
-
-Never write a password or a token in the chat, a command or a file, or ask the user to. `.github/scripts/author-access.js` reads them from the clipboard and prints none. It needs a Mac and `gh`.
+| They want a new password, or forgot it | Password |
+| The tokens expire soon (`author-access.js status` shows when, and the `Keys` workflow fails) | Tokens |
+| Someone else had the password, or a device that remembers it is lost | Leaked |
 
 ## Password
 
-`node .github/scripts/author-access.js password` makes six random words, stores them, deploys and checks the live page, in about two minutes. It leaves them in the clipboard: tell the user to paste them in the password manager before copying anything else. Then the client needs them. Browsers ask for the password the next time they load the page. Drafts and posts do not change. A new domain has the same effect.
+1. Run `node .github/scripts/author-access.js password`. It creates six random words, stores them, copies them to the clipboard, deploys, and tests the live page.
+2. Tell the user to paste the password into their password manager before copying anything else, and to send it to the client through a private channel.
 
-There is no way to choose one: anyone can download the sealed page and try the passwords that people choose.
+Every browser asks for the new password on its next visit. Drafts and posts stay as they are. Nobody can choose the password, because anyone can download the encrypted page and try likely ones.
+
+If the deploy fails, the new password is already stored and the next deploy will use it. Fix the deploy and run `author-access.js deploy`.
 
 ## Tokens
 
-1. Run `node .github/scripts/author-access.js links`. Open each link, choose "Only select repositories", tick the repository that the link is for and press "Generate token", and again in the window that asks to confirm.
-2. Copy the token and run `node .github/scripts/author-access.js token drafts`, or `token issues` for the other. The script refuses a token that cannot do its job or can do more. If it is right, the script stores it and empties the clipboard.
-3. With both stored, run `node .github/scripts/author-access.js deploy`.
-4. Delete the old ones at https://github.com/settings/personal-access-tokens. The new ones have the date in their name.
-5. Run `node .github/scripts/author-access.js status`: every line must say `ok`.
+The user creates the tokens. If they ask you to do it in their browser, take no screenshot and read nothing after the last click, because the page shows the token. Press only the copy button. Leave password and fingerprint prompts to the user.
 
-The user creates the tokens. If they ask you to do it in their browser, take no screenshot and read nothing after the last click, because the page shows the token. Press only the copy button. A password or fingerprint prompt is for the user.
+1. Run `node .github/scripts/author-access.js links`. Open each link, choose "Only select repositories", select the repository named there, press "Generate token" and confirm.
+2. Copy the token and run `node .github/scripts/author-access.js token drafts`, or `token issues`. The script rejects a token with too few or too many permissions. It stores a valid one and clears the clipboard.
+3. Run `node .github/scripts/author-access.js deploy`.
+4. Delete the old tokens at https://github.com/settings/personal-access-tokens. New ones have the date in their name.
+5. Check that `node .github/scripts/author-access.js status` says `ok` on every line.
+
+## Leaked
+
+1. Delete both tokens at https://github.com/settings/personal-access-tokens. Tell the user that the client cannot publish until step 3, and that the panel saves only in the browser.
+2. Follow steps 1 and 2 of Tokens.
+3. Follow Password. Its deploy also uses the new tokens.
+4. Look for changes that the client did not make: `gh issue list --state all --limit 30`, `git log --since=<date> -- content`, and the drafts repository. Ask before you undo anything.
 
 ## Move the drafts to another repository
 
-1. Look for texts in `textos/` of the old one. If there are any, ask the client to publish or delete them first: a text names its photos by the address of the old repository.
-2. On a branch, change `drafts_repository` in `config.toml`. Then `node .github/scripts/author-access.js prepare` makes the new one, private. Run the checks.
-3. On that branch, make and store its token: steps 1 and 2 of Tokens. If a deploy reads something else with the old token, give that its own token before this one.
-4. Merge the branch to `main` and push at once, because only `main` is deployed. Until the deploy ends, the page on the web still writes in the old repository.
-5. Enter in the live page, write a draft until it says "Guardado", see it in the new repository and delete it. A page that was open from before must be loaded again.
-6. Last, delete the old token, and the old repository or its `fotos/` if nothing else uses them. Ask first, because it cannot be undone.
+1. Look in `textos/` of the old repository. If it has texts, ask the client to publish or delete them first, because each text links to its photos there.
+2. On a branch, change `drafts_repository` in `config.toml`. Run `node .github/scripts/author-access.js prepare` to create the new private repository, and run the checks.
+3. Create and store its token: steps 1 and 2 of Tokens. If a deploy step also uses the old token, give that step its own token first.
+4. Merge to `main` and push at once. Since step 3, the live panel cannot publish photos, and only `main` is deployed.
+5. Reload the live panel, write a draft until it says "Guardado", find it in the new repository, and delete it.
+6. Delete the old token and the old repository, or only its `fotos/`, if nothing else uses them. Ask the user first, because this cannot be undone.
 
-## Someone else had it
-
-1. Delete both tokens at https://github.com/settings/personal-access-tokens. Tell the user that, until step 3, the client's page saves only in his browser and he cannot publish.
-2. Follow steps 1 and 2 of Tokens.
-3. Follow Password. Its deploy also publishes the new tokens.
-4. Look for what the client did not do: `gh issue list --state all --limit 30`, `git log --since=<date> -- content`, and the texts in the drafts repository. Ask before undoing anything.
-
-If a step fails, report what the script says. A failed deploy leaves the previous page up.
+If a step fails, report what the script says. After a failed deploy, the previous page stays online.

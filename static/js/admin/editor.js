@@ -5,7 +5,7 @@ import {
     toggleMark, undo, wrapIn, wrapInList, wrappingInputRule,
 } from '../vendor/prosemirror.js';
 import { element, pictures } from './dom.js';
-import { parse, photosIn, schema, serialize } from './markdown.js';
+import { parse, photosIn, schema, serialize, undescribedIn } from './markdown.js';
 import { fromRoot } from './texts.js';
 
 const { nodes, marks } = schema;
@@ -177,7 +177,10 @@ class PhotoView {
         const { src } = this.node.attrs;
         const state = this.photos.state(src);
         this.dom.dataset.state = state;
-        this.words.textContent = this.photos.words(src);
+        const words = this.photos.words(src);
+        const isUndescribed = !words && !this.node.attrs.alt?.trim();
+        this.words.textContent = isUndescribed ? 'Sin descripción' : words;
+        this.words.classList.toggle('is-undescribed', isUndescribed);
         this.retry.hidden = !['failed', 'unloaded'].includes(state);
     }
 
@@ -306,6 +309,7 @@ export function createEditor(place, { photos, onChange, onSelect, onPhotosLeftOu
         load: markdown => show(EditorState.create({ doc: parse(markdown), plugins })),
         markdown: () => serialize(view.state.doc),
         photosIn: () => photosIn(view.state.doc),
+        undescribed: () => undescribedIn(view.state.doc),
         photoChanged: drawPhotos,
         run(name) {
             commands[name](view.state, view.dispatch);

@@ -109,6 +109,10 @@ function prepare(tools) {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
+// Below this many days it is time to renew a token.
+const SOON = 30;
+// The link of `links` asks for a year, and GitHub only says when the secret was stored.
+const daysLeft = (stored, now = Date.now()) => Math.round((Date.parse(stored.updatedAt) + 365 * DAY - now) / DAY);
 // What the access of this site has and what it lacks, with the command that puts it.
 function status(tools, now = Date.now()) {
   const { repository, authors, secrets } = look(tools);
@@ -120,9 +124,8 @@ function status(tools, now = Date.now()) {
   line(authors, 'variable FOLIO_AUTHORS', authors || 'run `prepare`');
   for (const [kind, { secret }] of Object.entries(TOKENS)) {
     const stored = secrets.find(one => one.name === secret);
-    // The link of `links` asks for a year.
-    const left = stored && Math.round((Date.parse(stored.updatedAt) + 365 * DAY - now) / DAY);
-    line(stored, `secret ${secret}`, !stored ? `run \`links\`, and then \`token ${kind}\`` : left > 30 ? `lasts about ${left} days more` : `EXPIRES in about ${left} days: run \`links\``);
+    const left = stored && daysLeft(stored, now);
+    line(stored, `secret ${secret}`, !stored ? `run \`links\`, and then \`token ${kind}\`` : left > SOON ? `lasts about ${left} days more` : `EXPIRES in about ${left} days: run \`links\``);
   }
   const password = secrets.some(one => one.name === 'AUTHOR_PASSWORD');
   line(password, 'secret AUTHOR_PASSWORD', password ? 'stored' : 'run `password`, the last one');
@@ -200,4 +203,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { changePassword, deploy, link, prepare, problems, randomPassword, status };
+module.exports = { SOON, TOKENS, changePassword, daysLeft, deploy, link, prepare, problems, randomPassword, status };

@@ -44,7 +44,7 @@ step "Every page"
 quiet python3 "$scripts/check-metadata.py" "$tmp/public" --links
 step "Script tests"
 quiet npm test --prefix "$scripts"
-if [ -f tools/folio.test.mjs ]; then quiet node --test --test-reporter spec tools/folio.test.mjs; fi
+if [ -f tools/folio.test.mjs ]; then quiet node --test --test-reporter spec tools/*.test.mjs; fi
 if $browser; then
   step "The site and the author's page in a browser"
   # Each one has its own port, folder and browser, so they run together.

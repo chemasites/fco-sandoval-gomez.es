@@ -8,7 +8,7 @@ const { runPanelChecks } = require('./panel-tools.cjs');
 
 const PHOTO = path.join(__dirname, 'test/static/images/portada.jpg');
 
-runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, newCard, origin, phone, picture, saved, says, texts, valueOf, visit, device }) => {
+runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, newCard, origin, phone, saved, says, texts, valueOf, visit, device }) => {
   await check('writes an article with photos and finds it on another device', async () => {
     await visit(desktop);
     await desktop.locator('.desk-new a').first().click();
@@ -28,6 +28,7 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     await desktop.keyboard.press('Enter');
     await desktop.locator('.desk-tools input[type="file"]').setInputFiles(PHOTO);
     await desktop.locator('.desk-photo[data-state="ready"]').waitFor();
+    await desktop.locator('.desk-photo-state', { hasText: 'Sin descripción' }).waitFor();
     await desktop.keyboard.type('Este texto va al lado de la foto.');
     await desktop.locator('.desk-photo img').click();
     await desktop.locator('.desk-photo').getByRole('button', { name: 'A la izquierda del texto' }).click();
@@ -43,13 +44,11 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     assert.equal(await category.evaluate(valueOf), 'Oficio');
     await desktop.locator('.desk-cover .article-hero img').evaluate(image => image.decode());
     await saved(desktop);
-    await picture(desktop, 'write');
     await visit(phone);
     await phone.locator('.desk-open').getByText('La casa del molino').click();
     assert.equal(await body(phone).locator('strong').textContent(), 'negrita');
     await phone.locator('.desk-photo img').evaluate(image => image.decode());
     assert.equal(await overflows(phone), false);
-    await picture(phone, 'write-phone');
   });
 
   await check('publishes it, and readers see what he saw', async () => {
@@ -57,6 +56,7 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     await says(desktop, 'Suele tardar cerca de un minuto');
     await demo.settled();
     await says(desktop, 'Publicado.');
+    await says(desktop, 'Una foto no tiene descripción.');
     const [{ sent, issue }] = texts();
     assert.equal(sent.action, 'publish');
     assert.equal(github.issues.find(({ number }) => number === issue).state, 'closed');
@@ -71,7 +71,7 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     await reader.context().close();
     await visit(desktop);
     await desktop.locator('.desk-web').getByText('La casa del molino').waitFor();
-    await desktop.waitForFunction(() => !document.querySelector('.desk-empty').hidden);
+    await desktop.waitForFunction(() => document.querySelector('.desk-drafts').hidden);
     assert.equal(texts().length, 0, 'what is on the site leaves the desk');
   });
 
@@ -86,6 +86,14 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     await desktop.locator('.desk-web li', { hasText: 'encola una silla' }).getByText('Editar').click();
     await body(desktop).getByText('Una silla que cojea').waitFor();
     assert.equal(texts().length, 0, 'looking changes nothing');
+    await desktop.locator('.desk-cover .article-hero img').evaluate(image => image.decode());
+    const { y: top } = await body(desktop).boundingBox();
+    assert.ok(top < desktop.viewportSize().height * 0.8, 'the cover pushes the text off the screen');
+    const cover = desktop.locator('.desk-cover .article-hero');
+    const { width: small } = await cover.boundingBox();
+    await desktop.locator('.desk-preview').click();
+    assert.ok((await cover.boundingBox()).width > small * 3, 'the preview has the cover as readers will see it');
+    await desktop.locator('.desk-preview').click();
     await body(desktop).locator('p').first().click({ position: { x: 1, y: 8 } });
     await desktop.keyboard.type('Corregido. ');
     await saved(desktop);
@@ -261,6 +269,22 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     await shows('time', '20:37');
     await field('time').getByText('Quitar').click();
     await shows('time', 'Elige la hora');
+    await confirm(desktop, '.desk-discard', 'Sí, borrar');
+    await desktop.locator('.desk-home').waitFor();
+  });
+
+  await check('asks for the description of a photo until he writes it', async () => {
+    await visit(desktop, '#crear-articulo');
+    await desktop.locator('.desk-tools input[type="file"]').setInputFiles(PHOTO);
+    const photo = desktop.locator('.desk-photo[data-state="ready"]');
+    const label = photo.getByText('Sin descripción');
+    await label.waitFor();
+    await photo.locator('img').click();
+    assert.equal(await label.isVisible(), false, 'the field takes the place of the words');
+    await photo.locator('.desk-photo-alt').fill('Un patio con sombra');
+    await desktop.locator('.desk-title').click();
+    assert.equal(await label.count(), 0);
+    await saved(desktop);
     await confirm(desktop, '.desk-discard', 'Sí, borrar');
     await desktop.locator('.desk-home').waitFor();
   });

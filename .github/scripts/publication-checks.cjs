@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { runPanelChecks } = require('./panel-tools.cjs');
 
-runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, phone, picture, saved, says, visit }) => {
+runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, phone, saved, says, visit }) => {
   await check('shows each step when it happens, and says that it is on the web when it is', async () => {
     const step = words => desktop.waitForFunction(text => document.querySelector('.desk-step')?.textContent === text, words);
     const shown = () => desktop.locator('.desk-message').textContent();
@@ -20,7 +20,6 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     await step('Paso 2 de 4: preparar la página.');
     await step('Paso 3 de 4: subir a la web.');
     assert.equal(await desktop.locator('.desk-steps [data-state="done"]').count(), 2);
-    await picture(desktop, 'steps');
     await demo.settled();
     await desktop.waitForTimeout(700);
     assert.doesNotMatch(await shown(), /Publicado/, 'the deploy has ended and readers still see the old web');
@@ -30,7 +29,6 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     assert.equal(await desktop.evaluate(() => document.activeElement.textContent), 'Ver en la web');
     assert.equal(await desktop.locator('.desk-message .desk-check').count(), 1);
     assert.equal(await desktop.locator('.desk-discard').isVisible(), false, 'nothing is left to discard');
-    await picture(desktop, 'steps-end');
 
     // Later than usual in every way: it says so, lets him go on, and ends well.
     github.isHeld = true;
@@ -91,11 +89,19 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
       await desktop.locator('.desk-publish').click();
       await says(desktop, 'Publicando los cambios…');
     };
-    Object.assign(github, { delay: 600, upload: 900 });
+    // The third step lasts until the check has seen it, however slow the machine is.
+    const arrive = async () => {
+      await demo.settled();
+      demo.arrive();
+    };
+    // The case before asked to call it late at once.
+    await desktop.evaluate(() => Object.assign(/** @type {HTMLElement} */ (document.querySelector('.desk')).dataset, { seenWithin: 60000 }));
+    Object.assign(github, { delay: 600, upload: 900, isHeld: true });
     await publish('Segunda corrección.');
     await desktop.locator('.desk-back').click();
     await row.getByText('Paso 3 de 4: subir a la web.').waitFor();
     await hide(true);
+    await arrive();
     await desktop.waitForFunction(() => document.title === 'Cambios publicados. Ya se ven en la web.');
     await desktop.locator('.desk-notice', { hasText: 'Paso a paso: Cambios publicados.' }).waitFor();
     await row.locator('.desk-check').waitFor();
@@ -103,11 +109,13 @@ runPanelChecks(async ({ check, confirm, demo, desktop, github, newCard, origin, 
     assert.equal(await desktop.title(), 'Escribir');
 
     await row.locator('h3 a').click();
+    github.isHeld = true;
     await publish('Tercera corrección.');
     await saved(desktop);
     const address = await desktop.evaluate(() => location.hash);
     await visit(desktop, address);
     await says(desktop, 'Paso 3 de 4');
+    await arrive();
     await says(desktop, 'Cambios publicados.');
 
     github.broken = true;

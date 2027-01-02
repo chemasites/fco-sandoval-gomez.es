@@ -169,6 +169,13 @@ export function parse(markdown) {
     return schema.nodes.doc.create(null, found.length ? found : [schema.nodes.paragraph.create()]);
 }
 
+// How many photos of a document say nothing to who cannot see them.
+export function undescribedIn(doc) {
+    let count = 0;
+    doc.descendants(node => { if (node.type === schema.nodes.photo && !node.attrs.alt?.trim()) count += 1; });
+    return count;
+}
+
 // The addresses of the photos of a document, in order.
 export function photosIn(doc) {
     const found = [];

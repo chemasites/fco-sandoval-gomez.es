@@ -1,0 +1,24 @@
+# Looks every Monday at how long the keys of the panel last. It fails thirty days before one expires, and GitHub sends an email
+# to whoever added this file or last changed the schedule. In a public repository GitHub stops it after 60 days without
+# activity: `tools/status.mjs` of zola-folio says so.
+name: Keys
+on:
+  schedule:
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  keys:
+    # zola-folio itself has none.
+    if: "!endsWith(github.repository, '/zola-folio')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          AUTHOR_ISSUES_TOKEN: ${{ secrets.AUTHOR_ISSUES_TOKEN }}
+          AUTHOR_DRAFTS_TOKEN: ${{ secrets.AUTHOR_DRAFTS_TOKEN }}
+        run: node .github/scripts/keys-left.js

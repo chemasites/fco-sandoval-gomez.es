@@ -54,19 +54,29 @@
             {% endfor %}
         </nav>
 
-        <section aria-labelledby="desk-open-title">
+        <section class="desk-drafts" aria-labelledby="desk-open-title" hidden>
             <h2 id="desk-open-title">Borradores</h2>
             <ul class="desk-list desk-open"></ul>
-            <p class="desk-empty" hidden>No tienes borradores.</p>
         </section>
 
+        {% set_global published = 0 %}
+        {% for about in folio.kinds %}
+        {% set listed = get_section(path=about.section ~ "/_index.md") %}
+        {% set_global published = published + listed.pages | length %}
+        {% endfor %}
         <section class="desk-web" aria-labelledby="desk-web-title">
             <h2 id="desk-web-title">Publicado</h2>
+            {# He sees fewer than these at a glance. #}
+            {% if published >= 5 %}
             <div class="desk-find">
                 <label for="desk-find">Buscar por título</label>
-                <input id="desk-find" type="search" autocomplete="off">
+                <div>
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+                    <input id="desk-find" type="search" autocomplete="off">
+                </div>
                 <p class="desk-found" role="status"></p>
             </div>
+            {% endif %}
             {% for about in folio.kinds %}
             {% set listed = get_section(path=about.section ~ "/_index.md") %}
             <details{% if loop.first %} open{% endif %} data-kind="{{ about.id }}" data-pages="{{ listed.permalink }}{% for one in listed.translations %} {{ one.permalink }}{% endfor %}">

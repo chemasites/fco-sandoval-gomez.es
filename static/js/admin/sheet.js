@@ -141,12 +141,20 @@ export function openSheet({ desk, photos, sendingState, hasShelf }) {
         if (link) find('.desk-live').href = fresh(link);
     }
 
+    // Said once the text is on the web, so it never stands between him and publishing.
+    function undescribed() {
+        const count = 'content' in open.fields ? editor.undescribed() : 0;
+        if (!count) return '';
+        return count === 1 ? 'Una foto no tiene descripción. Tócala y escribe lo que se ve, para quien no puede verla.'
+            : `${count} fotos no tienen descripción. Tócalas y escribe lo que se ve, para quien no puede verlas.`;
+    }
+
     function drawMessage() {
         const state = lifeOf(open);
         const copy = open.copy ? 'Es otra versión del mismo texto, editada a la vez en otro dispositivo. Quédate con una y borra la otra.' : '';
         const hasEnded = ['published', 'updated', 'late', 'unseen'].includes(state);
         message(describe(open, 'sheet') ?? copy, {
-            note: describe(open, 'note'),
+            note: describe(open, 'note') ?? (['published', 'updated'].includes(state) ? undescribed() : ''),
             link: hasEnded ? (open.result ?? progressOf(open)).link : undefined,
             tone: STATES[state].tone,
             steps: stepsOf(open, state),
