@@ -4,12 +4,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { overflows, pick } = require('./browser-tools.cjs');
-const { runPanelChecks } = require('./panel-tools.cjs');
+const { PHONE, runPanelChecks } = require('./panel-tools.cjs');
 
 const PHOTO = path.join(__dirname, 'test/static/images/portada.jpg');
 
-runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, newCard, origin, phone, saved, says, texts, valueOf, visit, device }) => {
-  await check('writes an article with photos and finds it on another device', async () => {
+runPanelChecks(async ({ body, browser, check, confirm, demo, device, github, newCard, origin, saved, says, texts, valueOf, visit }) => {
+  const [desktop, phone] = await Promise.all([device(), device(PHONE)]);
+  await check('writes an article with photos, finds it on another device, and readers see what he saw', async () => {
     await visit(desktop);
     await desktop.locator('.desk-new a').first().click();
     await desktop.locator('.desk-publish').click();
@@ -49,9 +50,7 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     assert.equal(await body(phone).locator('strong').textContent(), 'negrita');
     await phone.locator('.desk-photo img').evaluate(image => image.decode());
     assert.equal(await overflows(phone), false);
-  });
 
-  await check('publishes it, and readers see what he saw', async () => {
     await desktop.locator('.desk-publish').click();
     await says(desktop, 'Suele tardar cerca de un minuto');
     await demo.settled();
@@ -83,6 +82,7 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
       return (await reader.locator('.article-body').innerText()).replace(/\s+/g, ' ');
     };
     const before = await article();
+    await visit(desktop);
     await desktop.locator('.desk-web li', { hasText: 'encola una silla' }).getByText('Editar').click();
     await body(desktop).getByText('Una silla que cojea').waitFor();
     assert.equal(texts().length, 0, 'looking changes nothing');
@@ -108,9 +108,10 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     await reader.context().close();
   });
 
-  await check('withdraws it and brings it back to the same address', async () => {
+  await check('withdraws a post and brings it back to the same address', async () => {
     const address = `${origin}/articulos/como-se-encola-una-silla/`;
     const status = async () => (await desktop.request.get(address)).status();
+    await visit(desktop, '#articulos-2026-02-08-como-se-encola-una-silla');
     await confirm(desktop, '.desk-withdraw', 'Sí, quitar de la web');
     await demo.settled();
     await says(desktop, 'Ya no está en la web.');
@@ -188,7 +189,6 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
     await desktop.locator('.desk-publish').click();
     await says(desktop, 'escribe solo un número, como 12 o 12,50');
     await field('price').fill('12,5');
-    fs.writeFileSync(path.join(demo.work, 'content/conciertos/a-mano.md'), '+++\ntitle = "Jumilla"\ndate = 2024-05-06T10:00:00Z\n[extra]\ncity = "Jumilla"\naccess = "Público"\ntime = "21:37"\nprice = "7.25"\n+++\n');
     await saved(desktop);
     await desktop.locator('.desk-publish').click();
     await demo.settled();
@@ -253,6 +253,8 @@ runPanelChecks(async ({ browser, body, check, confirm, demo, desktop, github, ne
   await check('opens what the controls would not write, and leaves it as it is', async () => {
     const field = id => desktop.locator(`.desk-sheet [data-field="${id}"]`);
     const shows = (id, words) => field(id).locator('.pick-button').textContent().then(text => assert.equal(text, words));
+    fs.writeFileSync(path.join(demo.work, 'content/conciertos/a-mano.md'), '+++\ntitle = "Jumilla"\ndate = 2024-05-06T10:00:00Z\n[extra]\ncity = "Jumilla"\naccess = "Público"\ntime = "21:37"\nprice = "7.25"\n+++\n');
+    await demo.rebuild();
     await visit(desktop, '#conciertos-a-mano');
     await field('price').waitFor();
     await shows('date', '6 de mayo de 2024');
