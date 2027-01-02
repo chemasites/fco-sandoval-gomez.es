@@ -49,6 +49,9 @@ runChecks(async () => {
     const phone = await device({ width: 360, height: 740 });
 
     // Half written: it needs a name, and nothing else.
+    await desktop.visit();
+    assert.equal(await desktop.page.locator('#desk-find').count(), 0, 'two posts need no search');
+    assert.equal(await desktop.page.locator('.desk-drafts').isVisible(), false, 'no drafts, no title over them');
     await desktop.visit('#crear-concierto');
     await desktop.field('city').fill('Yecla');
     await desktop.page.locator('.desk-store').click();

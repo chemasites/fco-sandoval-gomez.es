@@ -6,7 +6,7 @@ const { runPanelChecks } = require('./panel-tools.cjs');
 
 const PHOTO = path.join(__dirname, 'test/static/images/portada.jpg');
 
-runPanelChecks(async ({ body, check, confirm, demo, desktop, device, github, newCard, origin, phone, picture, saved, says, texts, valueOf, visit }) => {
+runPanelChecks(async ({ body, check, confirm, demo, desktop, device, github, newCard, origin, phone, saved, says, texts, valueOf, visit }) => {
   await check('keeps what he types while it is being sent, and sends it once', async () => {
     const before = github.issues.length;
     await newCard(desktop, 'Con prisa', 'Primera frase.');
@@ -206,7 +206,6 @@ runPanelChecks(async ({ body, check, confirm, demo, desktop, device, github, new
     await discard.click();
     await phone.locator('.desk-home').waitFor();
     assert.ok(!texts().some(text => text.fields.title === 'Sin cobertura'));
-    await picture(phone, 'desk-phone');
   });
 
   await check('shows galleries and videos of old works, and finds a post', async () => {
@@ -254,23 +253,41 @@ runPanelChecks(async ({ body, check, confirm, demo, desktop, device, github, new
   });
 
   await check('puts a link where he is, however he writes the address', async () => {
+    // The page glides to its place.
+    const still = () => desktop.evaluate(() => new Promise(done => {
+      let last = scrollY;
+      let frames = 0;
+      const look = () => {
+        frames = scrollY === last ? frames + 1 : 0;
+        last = scrollY;
+        if (frames > 9) done(last);
+        else requestAnimationFrame(look);
+      };
+      look();
+    }));
+    // With the mouse, as he does: a click of Playwright may move the page by itself when it tries again.
+    const pressLink = async () => {
+      await still();
+      const { x, y, width, height } = await desktop.locator('[data-run="link"]').boundingBox();
+      await desktop.mouse.click(x + width / 2, y + height / 2);
+    };
     await visit(desktop, '#crear-articulo');
     await body(desktop).fill(`${'Una línea.\n'.repeat(80)}El taller`);
     await body(desktop).locator('p').last().click();
     await desktop.keyboard.press('End');
     for (let left = 6; left; left -= 1) await desktop.keyboard.press('Shift+ArrowLeft');
     const link = desktop.locator('.desk-link');
-    await desktop.locator('[data-run="link"]').click();
-    const before = await desktop.evaluate(() => scrollY);
+    await pressLink();
+    const before = await still();
     assert.ok(before > 500, 'he is at the end of the text');
     assert.equal(await link.evaluate(form => form.getBoundingClientRect().bottom < innerHeight && form.getBoundingClientRect().top > 0), true);
     await desktop.keyboard.press('Escape');
     assert.equal(await link.isVisible(), false);
-    await desktop.locator('[data-run="link"]').click();
-    await desktop.fill('#desk-link-url', 'www.ejemplo.es');
+    await pressLink();
+    await desktop.keyboard.type('www.ejemplo.es');
     await desktop.keyboard.press('Enter');
     assert.equal(await body(desktop).locator('a').getAttribute('href'), 'https://www.ejemplo.es');
-    assert.ok(Math.abs(await desktop.evaluate(() => scrollY) - before) < 200, 'the page has not moved');
+    assert.ok(Math.abs(await still() - before) < 200, 'the page has not moved');
     await desktop.locator('[data-run="undo"]').click();
     assert.equal(await body(desktop).locator('a').count(), 0);
     await desktop.locator('[data-run="redo"]').click();

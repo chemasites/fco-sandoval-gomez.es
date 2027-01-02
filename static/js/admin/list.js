@@ -61,7 +61,7 @@ export function openList({ desk, photos }) {
     function draw() {
         const drafts = texts().sort((a, b) => b.changed.localeCompare(a.changed));
         find('.desk-open').replaceChildren(...drafts.map(rowOf));
-        find('.desk-empty').hidden = drafts.length > 0;
+        find('.desk-drafts').hidden = !drafts.length;
         posts.forEach(post => {
             const text = workingCopy(post) ?? {};
             const state = lifeOf(text);
@@ -69,7 +69,8 @@ export function openList({ desk, photos }) {
         });
     }
 
-    find('#desk-find').addEventListener('input', ({ target }) => {
+    // A site with few posts has no search.
+    find('#desk-find')?.addEventListener('input', ({ target }) => {
         const words = plain(target.value).split(/\s+/).filter(Boolean);
         let found = 0;
         all('.desk-web details').forEach((group, index) => {

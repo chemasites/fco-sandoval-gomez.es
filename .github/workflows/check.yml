@@ -38,3 +38,32 @@ jobs:
           git cat-file -e "$FOLIO_BASE" 2>/dev/null || export FOLIO_BASE=HEAD~1
           if git diff --quiet "$FOLIO_BASE" -- folio.lock.json .github static/js templates sass tools 2>/dev/null; then kind=--site; else kind=--browser; fi
           .github/scripts/verify-site.sh "$kind"
+
+  # The same checks with the engine of Safari. Only here: the core is the same in every site.
+  safari:
+    if: endsWith(github.repository, '/zola-folio')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        with:
+          tool: zola@0.23.6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: .github/scripts/package-lock.json
+      - run: npm ci
+        working-directory: .github/scripts
+      - run: npx playwright install --with-deps webkit
+        working-directory: .github/scripts
+      - env:
+          FOLIO_BASE: ${{ github.event_name == 'pull_request' && 'HEAD~1' || github.event.before }}
+          BROWSER_ENGINE: webkit
+        run: |
+          git cat-file -e "$FOLIO_BASE" 2>/dev/null || export FOLIO_BASE=HEAD~1
+          .github/scripts/verify-site.sh --browser
